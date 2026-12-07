@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="x-apple-disable-message-reformatting">
+    <meta name="color-scheme" content="light only">
+    <title>Your verification code</title>
+    <!-- Web fonts (clients that block these fall back to Georgia / Arial) -->
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body { margin: 0; padding: 0; width: 100% !important; -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+        table { border-collapse: collapse; mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+        a { color: #111111; }
+
+        @media screen and (max-width: 520px) {
+            .email-container { width: 100% !important; }
+            .px { padding-left: 22px !important; padding-right: 22px !important; }
+            .h1 { font-size: 28px !important; }
+            .otp { font-size: 30px !important; letter-spacing: 0.35em !important; }
+        }
+    </style>
+</head>
+<body style="margin:0; padding:0; background-color:#f5f5f5;">
+
+    <!-- Preheader (shown in the inbox preview) -->
+    <div style="display:none; max-height:0; overflow:hidden; opacity:0; color:#f5f5f5; font-size:1px; line-height:1px;">
+        Your verification code is {{ code }}. It expires in 10 minutes.
+    </div>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f5f5f5;">
+        <tr>
+            <td align="center" style="padding:32px 12px;">
+
+                <table role="presentation" class="email-container" width="520" cellpadding="0" cellspacing="0" border="0" style="width:520px; max-width:520px; background-color:#ffffff; border:1px solid #e5e5e5;">
+
+                    <!-- Masthead -->
+                    <tr>
+                        <td align="center" class="px" style="padding:34px 40px 26px 40px; border-bottom:1px solid #111111;">
+                            <div style="font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif; font-size:26px; font-weight:600; letter-spacing:0.22em; color:#111111; line-height:1;">
+                                {{ store_info.store_name|default:"DIDDY"|upper }}
+                            </div>
+                            <div style="font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-size:9px; letter-spacing:0.28em; text-transform:uppercase; color:#a3a3a3; margin-top:8px;">
+                                Home &amp; Living
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- Headline -->
+                    <tr>
+                        <td class="px" style="padding:38px 40px 8px 40px;">
+                            <div style="font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-size:10px; letter-spacing:0.2em; text-transform:uppercase; color:#737373; margin-bottom:12px;">
+                                Account Verification
+                            </div>
+                            <h1 class="h1" style="margin:0; font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif; font-size:32px; line-height:1.15; font-weight:600; color:#111111;">
+                                Link your previous activity.
+                            </h1>
+                        </td>
+                    </tr>
+
+                    <!-- Intro -->
+                    <tr>
+                        <td class="px" style="padding:20px 40px 0 40px; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:14px; line-height:1.7; color:#404040;">
+                            <p style="margin:0 0 14px 0;">Hello {{ customer.first_name|default:"there" }},</p>
+                            <p style="margin:0;">You asked to link your earlier guest activity to your account. Enter the 5-digit code below to confirm this email is yours.</p>
+                        </td>
+                    </tr>
+
+                    <!-- OTP -->
+                    <tr>
+                        <td align="center" class="px" style="padding:28px 40px 8px 40px;">
+                            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;">
+                                <tr>
+                                    <td align="center" class="otp" style="background-color:#111111; padding:18px 32px; font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif; font-size:36px; font-weight:700; letter-spacing:0.5em; text-indent:0.5em; color:#ffffff;">
+                                        {{ code }}
+                                    </td>
+                                </tr>
+                            </table>
+                            <div style="font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-size:9px; letter-spacing:0.18em; text-transform:uppercase; color:#737373; margin-top:14px;">
+                                Expires in 10 minutes
+                            </div>
+                        </td>
+                    </tr>
+
+                    {% if summary.orders or summary.comments or summary.bag_items or summary.notices %}
+                    <!-- What will be linked -->
+                    <tr>
+                        <td class="px" style="padding:24px 40px 0 40px;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%; background-color:#fafafa; border:1px solid #e5e5e5;">
+                                <tr>
+                                    <td style="padding:16px 20px; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:13px; line-height:1.9; color:#404040;">
+                                        <span style="font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-size:9px; letter-spacing:0.2em; text-transform:uppercase; color:#737373;">What will be linked</span><br>
+                                        {% if summary.orders %}Orders: <strong style="color:#111111;">{{ summary.orders }}</strong><br>{% endif %}
+                                        {% if summary.comments %}Reviews &amp; comments: <strong style="color:#111111;">{{ summary.comments }}</strong><br>{% endif %}
+                                        {% if summary.bag_items %}Items in bag: <strong style="color:#111111;">{{ summary.bag_items }}</strong><br>{% endif %}
+                                        {% if summary.notices %}Notifications: <strong style="color:#111111;">{{ summary.notices }}</strong>{% endif %}
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                    {% endif %}
+
+                    <!-- Safety note -->
+                    <tr>
+                        <td class="px" style="padding:24px 40px 40px 40px; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:13px; line-height:1.7; color:#525252;">
+                            <p style="margin:0 0 10px 0;">If you didn't request this, you can ignore this email. Nothing will be linked and no changes will be made to your account.</p>
+                            <p style="margin:0;">Thank you.</p>
+                        </td>
+                    </tr>
+
+                    <!-- Footer -->
+                    <tr>
+                        <td align="center" class="px" style="padding:24px 40px; background-color:#111111;">
+                            <div style="font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-size:10px; letter-spacing:0.12em; text-transform:uppercase; color:#a3a3a3; line-height:1.8;">
+                                This is an automated message. Please do not reply.<br>
+                                &copy; {{ now.year }} {{ store_info.store_name|default:"DIDDY" }}
+                            </div>
+                        </td>
+                    </tr>
+
+                </table>
+
+            </td>
+        </tr>
+    </table>
+
+</body>
+</html>

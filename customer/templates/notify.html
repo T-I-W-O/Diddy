@@ -1,0 +1,166 @@
+<meta name="csrf-token" content="{{ csrf_token }}">
+
+<style>
+    .diddy-toast-container {
+        position: fixed;
+        top: 88px;
+        right: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        z-index: 99999;
+        max-width: calc(100vw - 40px);
+        width: 380px;
+        pointer-events: none;
+    }
+
+    .diddy-toast {
+        pointer-events: auto;
+        position: relative;
+        overflow: hidden;
+        background-color: #ffffff;
+        border: 1px solid #111111;
+        color: #111111;
+        padding: 15px 18px;
+        border-radius: 2px;
+        box-shadow: 0 12px 28px rgba(17, 17, 17, 0.12);
+        font-size: 13px;
+        font-weight: 400;
+        line-height: 1.5;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        animation: diddyToastIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .diddy-toast.is-muted {
+        background-color: #f7f7f6;
+        border-color: #d4d4d4;
+        color: #262626;
+    }
+
+    .diddy-toast.hide {
+        animation: diddyToastOut 0.28s ease forwards;
+    }
+
+    .diddy-toast-badge {
+        font-family: 'Archivo', 'Inter', sans-serif;
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        background-color: #111111;
+        color: #ffffff;
+        padding: 3px 7px;
+        border-radius: 2px;
+        flex-shrink: 0;
+    }
+
+    .diddy-toast.is-muted .diddy-toast-badge {
+        background-color: #e5e5e5;
+        color: #111111;
+    }
+
+    .diddy-toast-message {
+        flex: 1;
+        min-width: 0;
+        word-break: break-word;
+    }
+
+    .diddy-toast-close {
+        margin-left: auto;
+        background: transparent;
+        border: none;
+        color: #737373;
+        font-size: 16px;
+        line-height: 1;
+        padding: 2px 4px;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: color 0.2s ease;
+    }
+
+    .diddy-toast-close:hover {
+        color: #111111;
+    }
+
+    .diddy-toast-progress {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        height: 2px;
+        width: 100%;
+        background-color: #111111;
+        transform-origin: left;
+        animation: diddyToastProgress linear forwards;
+    }
+
+    .diddy-toast.is-muted .diddy-toast-progress {
+        background-color: #737373;
+    }
+
+    @keyframes diddyToastIn {
+        from {
+            transform: translateX(24px);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+
+    @keyframes diddyToastOut {
+        from {
+            transform: translateX(0);
+            opacity: 1;
+        }
+        to {
+            transform: translateX(24px);
+            opacity: 0;
+        }
+    }
+
+    @keyframes diddyToastProgress {
+        from {
+            transform: scaleX(1);
+        }
+        to {
+            transform: scaleX(0);
+        }
+    }
+</style>
+
+<div id="toast-container" class="diddy-toast-container"></div>
+
+<script>
+    function showDiddyToast(message, options = {}) {
+        const container = document.getElementById('toast-container');
+        if (!container || !message) return;
+
+        const duration = options.duration || 4000;
+        const label = options.label || 'Notice';
+        const muted = Boolean(options.muted);
+
+        const toast = document.createElement('div');
+        toast.className = `diddy-toast${muted ? ' is-muted' : ''}`;
+
+        toast.innerHTML = `
+            <span class="diddy-toast-badge">${label}</span>
+            <span class="diddy-toast-message">${message}</span>
+            <button type="button" class="diddy-toast-close" aria-label="Dismiss notification">&times;</button>
+            <span class="diddy-toast-progress" style="animation-duration: ${duration}ms;"></span>
+        `;
+
+        const dismiss = () => {
+            if (toast.classList.contains('hide')) return;
+            toast.classList.add('hide');
+            setTimeout(() => toast.remove(), 280);
+        };
+
+        toast.querySelector('.diddy-toast-close').addEventListener('click', dismiss);
+        container.appendChild(toast);
+
+        setTimeout(dismiss, duration);
+    }
+</script>

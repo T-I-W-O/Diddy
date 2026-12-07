@@ -1,0 +1,67 @@
+{% extends 'navbar.html' %}
+{% block title %}Link your activity{% endblock %}
+{% block content %}
+<div class="max-w-md mx-auto px-5 py-14 sm:py-20">
+    <div class="bg-white border border-neutral-200 rounded-sm shadow-sm p-7 sm:p-10 space-y-6">
+
+        <div class="space-y-3">
+            <p class="micro-track text-[10px] uppercase text-neutral-400">Welcome back</p>
+            <h1 class="editorial-serif text-3xl font-semibold text-neutral-900 leading-tight">We found earlier activity</h1>
+            <p class="text-xs text-neutral-600 leading-relaxed">
+                Before you had an account, <span class="font-semibold text-neutral-900">{{ masked_email }}</span>
+                was used to shop as a guest. If that was you, we can link it to this account.
+            </p>
+        </div>
+
+        {% if messages %}
+        <div class="space-y-2">
+            {% for message in messages %}
+            <div class="border border-neutral-900 {% if message.tags == 'success' %}bg-[#111111] text-white{% else %}bg-white text-[#111111]{% endif %} px-4 py-3 rounded-sm text-[11px] wide-track uppercase">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- What we found (counts only) -->
+        <div class="bg-neutral-50 border border-neutral-200 rounded-sm p-4">
+            <p class="micro-track text-[10px] uppercase text-neutral-500 mb-3">What we found</p>
+            <ul class="space-y-2 text-xs text-neutral-800">
+                {% if summary.orders %}
+                <li class="flex justify-between"><span>Orders</span><span class="font-semibold">{{ summary.orders }}</span></li>
+                {% endif %}
+                {% if summary.comments %}
+                <li class="flex justify-between"><span>Reviews &amp; comments</span><span class="font-semibold">{{ summary.comments }}</span></li>
+                {% endif %}
+                {% if summary.bag_items %}
+                <li class="flex justify-between"><span>Items in bag</span><span class="font-semibold">{{ summary.bag_items }}</span></li>
+                {% endif %}
+                {% if summary.notices %}
+                <li class="flex justify-between"><span>Notifications</span><span class="font-semibold">{{ summary.notices }}</span></li>
+                {% endif %}
+            </ul>
+        </div>
+
+        <p class="text-[11px] text-neutral-500 leading-relaxed">
+            To protect your privacy, we'll email a 5-digit code to confirm this email is yours before anything is linked.
+        </p>
+
+        <form method="post" class="space-y-4">
+            {% csrf_token %}
+            <button type="submit" name="choice" value="yes"
+                class="w-full bg-[#111111] text-white py-3.5 px-6 rounded-sm text-xs wide-track uppercase hover:bg-neutral-800 transition-colors cursor-pointer">
+                Yes, send me a code
+            </button>
+            <button type="submit" name="choice" value="no"
+                class="w-full bg-white text-[#111111] border border-[#111111] py-3.5 px-6 rounded-sm text-xs wide-track uppercase hover:bg-neutral-50 transition-colors cursor-pointer">
+                No, skip
+            </button>
+
+            <label class="flex items-center gap-2.5 pt-1 cursor-pointer">
+                <input type="checkbox" name="remember" class="w-3.5 h-3.5 accent-black">
+                <span class="text-[11px] text-neutral-600">Remember my choice if I skip (don't ask again)</span>
+            </label>
+        </form>
+    </div>
+</div>
+{% endblock %}

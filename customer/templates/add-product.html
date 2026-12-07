@@ -1,0 +1,901 @@
+{% extends 'admin_home.html' %}
+
+{% block title %}Add Product — Admin{% endblock %}
+
+{% block extra_head %}
+<style>
+    /* ------------------------------------------------------------
+       Form controls (Django renders the widgets without classes,
+       so they are styled by selector inside the form)
+       ------------------------------------------------------------ */
+    #add-product-form input[type="text"],
+    #add-product-form input[type="number"],
+    #add-product-form input[type="email"],
+    #add-product-form input[type="url"],
+    #add-product-form input[type="datetime-local"],
+    #add-product-form textarea,
+    #add-product-form select,
+    #add-product-form input[type="file"] {
+        width: 100%;
+        border: 1px solid #e5e5e5;
+        background-color: #ffffff;
+        color: #111111;
+        font-size: 13px;
+        padding: 11px 14px;
+        border-radius: 2px;
+        outline: none;
+        transition: border-color 0.2s ease;
+    }
+    #add-product-form input[type="file"] { padding: 9px 12px; font-size: 12px; }
+    #add-product-form textarea { resize: vertical; min-height: 110px; }
+    #add-product-form input:focus,
+    #add-product-form textarea:focus,
+    #add-product-form select:focus { border-color: #111111; }
+    #add-product-form input::placeholder,
+    #add-product-form textarea::placeholder { color: #9ca3af; }
+    #add-product-form input[type="checkbox"],
+    #add-product-form input[type="radio"] { accent-color: #111111; width: 14px; height: 14px; }
+    #add-product-form input:disabled { background: #fafafa; color: #a3a3a3; cursor: not-allowed; }
+
+    [hidden] { display: none !important; }
+
+    /* Labels */
+    #add-product-form .form-group > label,
+    #add-product-form .size-group > label {
+        display: block;
+        margin-bottom: 8px;
+        font-family: 'Archivo', 'Inter', sans-serif;
+        font-size: 10px;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        color: #737373;
+    }
+    .optional { color: #a3a3a3; text-transform: none; letter-spacing: 0.02em; font-family: 'Inter', sans-serif; }
+    .full-width { grid-column: 1 / -1; }
+    .helptext { font-size: 11px; color: #737373; margin-top: 6px; }
+    .errorlist { font-size: 12px; color: #b91c1c; margin-top: 6px; }
+
+    /* ------------------------------------------------------------
+       Buttons
+       ------------------------------------------------------------ */
+    .btn-solid, .btn-outline, .btn-quiet, .chip {
+        font-family: 'Archivo', 'Inter', sans-serif;
+        font-size: 10.5px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        border-radius: 2px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .btn-solid { background: #111111; color: #ffffff; border: 1px solid #111111; padding: 14px 24px; font-weight: 500; }
+    .btn-solid:hover { background: #404040; border-color: #404040; }
+    .btn-solid:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-outline { background: #ffffff; color: #111111; border: 1px solid #111111; padding: 11px 18px; font-weight: 500; }
+    .btn-outline:hover { background: #111111; color: #ffffff; }
+    .btn-quiet { background: transparent; color: #737373; border: 0; padding: 8px 4px; text-decoration: underline; text-underline-offset: 4px; }
+    .btn-quiet:hover { color: #111111; }
+    .btn-quiet.danger:hover { color: #b91c1c; }
+    .btn-quiet:disabled { opacity: 0.4; cursor: not-allowed; }
+    .chip { background: #ffffff; color: #525252; border: 1px solid #e5e5e5; padding: 7px 12px; font-size: 9.5px; letter-spacing: 0.1em; }
+    .chip:hover { border-color: #111111; color: #111111; }
+    .chip.is-active { background: #111111; border-color: #111111; color: #ffffff; }
+    .chip:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* ------------------------------------------------------------
+       Media slots
+       ------------------------------------------------------------ */
+    .image-slot {
+        border: 1px solid #e5e5e5;
+        background-color: #fafafa;
+        padding: 14px;
+        border-radius: 2px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+    .image-preview-container {
+        position: relative;
+        width: 100%;
+        padding-bottom: 75%;
+        overflow: hidden;
+        border: 1px solid #e5e5e5;
+        background-color: #f0f0f0;
+        border-radius: 2px;
+    }
+    .image-preview-container img {
+        position: absolute;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        object-fit: contain;
+    }
+    .image-preview-container video {
+        position: absolute;
+        inset: 0;
+        width: 100%; height: 100%;
+        object-fit: contain;
+        background: #000000;
+    }
+    .image-placeholder-text {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 0 10px;
+        font-family: 'Archivo', 'Inter', sans-serif;
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #a3a3a3;
+    }
+    .kind-badge {
+        position: absolute; top: 8px; left: 8px; z-index: 2;
+        background: #111111; color: #ffffff;
+        font: 500 9px 'Archivo', 'Inter', sans-serif;
+        letter-spacing: 0.14em; text-transform: uppercase;
+        padding: 4px 7px; border-radius: 2px;
+    }
+    .slot-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .slot-meta { font-size: 11px; color: #737373; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 16px; }
+    .slot-error { font-size: 11px; color: #b91c1c; }
+    .main-radio {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-family: 'Archivo', 'Inter', sans-serif;
+        font-size: 10px;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        color: #525252;
+        cursor: pointer;
+    }
+    .main-radio.is-disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* ------------------------------------------------------------
+       Discount scheduler
+       ------------------------------------------------------------ */
+    .sale-row { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: end; }
+    .pct-badge {
+        background: #111111; color: #ffffff;
+        font: 500 12px 'Archivo', 'Inter', sans-serif;
+        letter-spacing: 0.1em; padding: 11px 14px; border-radius: 2px;
+    }
+    .pct-badge.is-warn { background: #b91c1c; }
+    .status-pill {
+        font: 500 9.5px 'Archivo', 'Inter', sans-serif;
+        letter-spacing: 0.12em; text-transform: uppercase;
+        border: 1px solid #111111; color: #111111;
+        padding: 6px 10px; border-radius: 999px;
+    }
+    .status-pill.is-warn { border-color: #b91c1c; color: #b91c1c; }
+    .status-pill.is-soft { border-color: #d4d4d4; color: #737373; }
+
+    .discount-panel { border: 1px solid #e5e5e5; background: #fafafa; padding: 18px; border-radius: 2px; transition: opacity 0.2s ease; }
+    .discount-panel.is-off { opacity: 0.5; }
+    .timeline { display: grid; grid-template-columns: 1fr 96px 1fr; gap: 0; align-items: stretch; margin-top: 16px; }
+    .tl-point { background: #ffffff; border: 1px solid #e5e5e5; padding: 14px; border-radius: 2px; display: flex; flex-direction: column; gap: 10px; }
+    .tl-head { display: flex; align-items: center; gap: 8px; }
+    .tl-head .btn-quiet { margin-left: auto; padding: 0; font-size: 9.5px; }
+    .tl-dot { width: 9px; height: 9px; border-radius: 50%; background: #111111; }
+    .tl-dot.end { background: #ffffff; border: 2px solid #111111; }
+    .tl-label { font: 500 10px 'Archivo', 'Inter', sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: #111111; }
+    .tl-link { position: relative; display: flex; align-items: center; justify-content: center; }
+    .tl-link::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed #a3a3a3; }
+    .tl-link span {
+        position: relative; background: #fafafa; padding: 3px 8px;
+        font: 500 10px 'Archivo', 'Inter', sans-serif;
+        letter-spacing: 0.1em; text-transform: uppercase; color: #525252; white-space: nowrap;
+    }
+    .discount-summary { margin-top: 14px; font-size: 12px; color: #525252; line-height: 1.6; }
+    @media (max-width: 640px) {
+        .sale-row { grid-template-columns: 1fr; }
+        .timeline { grid-template-columns: 1fr; }
+        .tl-link { height: 44px; }
+        .tl-link::before { left: 50%; right: auto; top: 0; bottom: 0; border-top: 0; border-left: 1px dashed #a3a3a3; }
+    }
+
+    /* ------------------------------------------------------------
+       Variant mode selector
+       ------------------------------------------------------------ */
+    .mode-btn {
+        flex: 1;
+        padding: 13px 10px;
+        border: 1px solid #e5e5e5;
+        background: #ffffff;
+        color: #525252;
+        border-radius: 2px;
+        font-family: 'Archivo', 'Inter', sans-serif;
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .mode-btn:hover { border-color: #111111; color: #111111; }
+    .mode-btn.active { background: #111111; border-color: #111111; color: #ffffff; }
+
+    /* ------------------------------------------------------------
+       Sizes, colors and specifications
+       ------------------------------------------------------------ */
+    .size-group {
+        border: 1px solid #e5e5e5;
+        background-color: #fafafa;
+        padding: 18px;
+        border-radius: 2px;
+    }
+    .color-list { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .color-input-group { display: flex; align-items: center; gap: 12px; }
+    .color-input-group input[type="text"] { flex: 1; }
+    .size-actions { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px; }
+
+    .spec-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: center; }
+    @media (max-width: 640px) { .spec-row { grid-template-columns: 1fr auto; } .spec-row .spec-name { grid-column: 1 / -1; } }
+
+    /* ------------------------------------------------------------
+       Messages
+       ------------------------------------------------------------ */
+    #client-side-errors {
+        display: none;
+        background-color: #111111;
+        color: #ffffff;
+        padding: 14px 18px;
+        border-radius: 2px;
+        font-size: 12px;
+        line-height: 1.6;
+    }
+    #client-side-errors p + p { margin-top: 4px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-10">
+
+    <!-- Page header -->
+    <div class="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-neutral-100">
+        <div>
+            <p class="micro-track text-[10px] uppercase text-neutral-400 mb-1">ADMIN &bull; NEW PRODUCT</p>
+            <h1 class="editorial-serif text-3xl sm:text-4xl font-semibold tracking-[0.06em] text-[#111111]">Add Product</h1>
+        </div>
+        <a href="{% url 'admin-products' %}" class="micro-track text-[10.5px] uppercase text-neutral-600 hover:text-black underline underline-offset-4">
+            &larr; BACK TO PRODUCTS
+        </a>
+    </div>
+
+    <form id="add-product-form" method="post" enctype="multipart/form-data" onsubmit="return validateForm(event)" class="space-y-10">
+        {% csrf_token %}
+
+        {# --- Django messages --- #}
+        {% if messages %}
+        <div class="space-y-2">
+            {% for message in messages %}
+            <div class="{% if message.tags == 'success' %}border border-neutral-200 bg-neutral-50 text-[#111111]{% else %}bg-neutral-900 text-white{% endif %} px-5 py-3.5 rounded-sm text-xs leading-relaxed">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {# --- Form errors --- #}
+        {% if product_form.errors or media_form.errors %}
+        <div class="bg-neutral-900 text-white px-5 py-4 rounded-sm text-xs leading-relaxed">
+            <p class="micro-track text-[10px] uppercase font-semibold mb-2">Please fix the following</p>
+            <ul class="space-y-1 list-disc pl-4">
+                {% for error in product_form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+                {% for field in product_form %}
+                    {% for error in field.errors %}<li>{{ field.label }}: {{ error }}</li>{% endfor %}
+                {% endfor %}
+                {% for error in media_form.non_field_errors %}<li>Media: {{ error }}</li>{% endfor %}
+                {% for field in media_form %}
+                    {% for error in field.errors %}<li>{{ field.label }}: {{ error }}</li>{% endfor %}
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+        <div id="client-side-errors" role="alert"></div>
+
+        <!-- Product details -->
+        <section class="border border-neutral-200 bg-white rounded-sm p-5 sm:p-8 space-y-6">
+            <h2 class="wide-track text-xs uppercase font-semibold text-[#111111] pb-4 border-b border-neutral-100">PRODUCT DETAILS</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                {% for field in product_form.general_fields %}
+                <div class="form-group {% if field.name == 'description' %}full-width{% endif %}">
+                    <label for="{{ field.id_for_label }}">
+                        {{ field.label }}{% if not field.field.required %} <span class="optional">&middot; Optional</span>{% endif %}
+                    </label>
+                    {{ field }}
+                    {% if field.help_text %}<p class="helptext">{{ field.help_text }}</p>{% endif %}
+                    {% for error in field.errors %}<p class="errorlist">{{ error }}</p>{% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- Discount -->
+        <section class="border border-neutral-200 bg-white rounded-sm p-5 sm:p-8 space-y-6">
+            <div class="pb-4 border-b border-neutral-100 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                    <h2 class="wide-track text-xs uppercase font-semibold text-[#111111]">DISCOUNT <span class="optional">&middot; Optional</span></h2>
+                    <p class="text-[11px] text-neutral-400 mt-2">Set a sale price, then choose when it runs. Outside that window customers see the regular price.</p>
+                </div>
+                <span id="status-pill" class="status-pill" hidden></span>
+            </div>
+
+            <div class="sale-row">
+                <div class="form-group">
+                    <label for="{{ product_form.discounted_price.id_for_label }}">Sale price</label>
+                    {{ product_form.discounted_price }}
+                    {% for error in product_form.discounted_price.errors %}<p class="errorlist">{{ error }}</p>{% endfor %}
+                </div>
+                <span id="pct-badge" class="pct-badge" hidden></span>
+            </div>
+
+            <div class="discount-panel is-off" id="discount-panel">
+                <p class="micro-track text-[10px] uppercase text-neutral-500 mb-3">Run for</p>
+                <div class="flex flex-wrap gap-2" id="duration-chips">
+                    <button type="button" class="chip" data-hours="24">24 hours</button>
+                    <button type="button" class="chip" data-hours="72">3 days</button>
+                    <button type="button" class="chip" data-hours="168">7 days</button>
+                    <button type="button" class="chip" data-hours="336">14 days</button>
+                    <button type="button" class="chip" data-hours="720">30 days</button>
+                    <button type="button" class="chip" data-hours="0">No end date</button>
+                </div>
+
+                <div class="timeline">
+                    <div class="tl-point">
+                        <div class="tl-head">
+                            <span class="tl-dot"></span><span class="tl-label">Starts</span>
+                            <button type="button" class="btn-quiet" id="start-now-btn">Immediately</button>
+                        </div>
+                        {{ product_form.discount_starts_at }}
+                        {% for error in product_form.discount_starts_at.errors %}<p class="errorlist">{{ error }}</p>{% endfor %}
+                        <p class="helptext" style="margin:0">Empty means it starts as soon as you save.</p>
+                    </div>
+
+                    <div class="tl-link"><span id="tl-duration">&mdash;</span></div>
+
+                    <div class="tl-point">
+                        <div class="tl-head"><span class="tl-dot end"></span><span class="tl-label">Ends</span></div>
+                        {{ product_form.discount_ends_at }}
+                        {% for error in product_form.discount_ends_at.errors %}<p class="errorlist">{{ error }}</p>{% endfor %}
+                        <p class="helptext" style="margin:0">Empty means it runs until you remove it.</p>
+                    </div>
+                </div>
+
+                <p class="discount-summary" id="discount-summary"></p>
+            </div>
+        </section>
+
+        <!-- Media -->
+        <section class="border border-neutral-200 bg-white rounded-sm p-5 sm:p-8 space-y-6">
+            <div class="pb-4 border-b border-neutral-100">
+                <h2 class="wide-track text-xs uppercase font-semibold text-[#111111]">PRODUCT MEDIA</h2>
+                <p class="text-[11px] text-neutral-400 mt-2">
+                    Up to 5 files. Slot 1 is required and must be an image (JPG/PNG, max 10 MB).
+                    Other slots can be images or videos (MP4, MOV, WEBM, max 50 MB). The main image must be an image.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {% for i in "01234" %}
+                <div class="image-slot" data-slot="{{ i }}" data-kind="">
+                    <div class="image-preview-container">
+                        <span class="image-placeholder-text">{% if forloop.first %}Cover image &middot; Required{% else %}Image or video {{ forloop.counter }}{% endif %}</span>
+                    </div>
+                    <input type="file" name="media_{{ forloop.counter }}" id="id_media_{{ forloop.counter }}" class="slot-file"
+                           accept="{% if forloop.first %}image/jpeg,image/png{% else %}image/jpeg,image/png,video/mp4,video/quicktime,video/webm{% endif %}"
+                           {% if forloop.first %}required{% endif %}>
+                    <div class="slot-foot">
+                        <p class="slot-meta"></p>
+                        <button type="button" class="btn-quiet danger slot-clear" hidden>Remove</button>
+                    </div>
+                    <p class="slot-error"></p>
+                    <label class="main-radio is-disabled">
+                        <input type="radio" name="main_image" value="{{ i }}" class="slot-main" {% if forloop.first %}checked{% endif %}>
+                        <span>Main image</span>
+                    </label>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- Specifications -->
+        <section class="border border-neutral-200 bg-white rounded-sm p-5 sm:p-8 space-y-6">
+            <div class="pb-4 border-b border-neutral-100">
+                <h2 class="wide-track text-xs uppercase font-semibold text-[#111111]">SPECIFICATIONS <span class="optional">&middot; Optional</span></h2>
+                <p class="text-[11px] text-neutral-400 mt-2">Details beyond colors and sizes, such as model, power or material.</p>
+            </div>
+
+            <div class="space-y-3">
+                <p class="micro-track text-[10px] uppercase text-neutral-500">Quick add</p>
+                <div class="flex flex-wrap gap-2" id="spec-chips">
+                    <button type="button" class="chip" data-spec="Brand">Brand</button>
+                    <button type="button" class="chip" data-spec="Model">Model</button>
+                    <button type="button" class="chip" data-spec="Power (Watts)">Power (Watts)</button>
+                    <button type="button" class="chip" data-spec="Voltage">Voltage</button>
+                    <button type="button" class="chip" data-spec="Material">Material</button>
+                    <button type="button" class="chip" data-spec="Capacity">Capacity</button>
+                    <button type="button" class="chip" data-spec="Weight">Weight</button>
+                    <button type="button" class="chip" data-spec="Dimensions">Dimensions</button>
+                    <button type="button" class="chip" data-spec="Warranty">Warranty</button>
+                </div>
+            </div>
+
+            <datalist id="spec-name-suggestions">
+                <option value="Brand"><option value="Model"><option value="Power (Watts)"><option value="Voltage">
+                <option value="Material"><option value="Capacity"><option value="Weight"><option value="Dimensions">
+                <option value="Warranty"><option value="Origin"><option value="Type">
+            </datalist>
+
+            <div id="spec-container" class="space-y-3"></div>
+
+            <button type="button" id="add-spec-btn" class="btn-outline">Add Specification</button>
+        </section>
+
+        <!-- Variants -->
+        <section class="border border-neutral-200 bg-white rounded-sm p-5 sm:p-8 space-y-6">
+            <div class="pb-4 border-b border-neutral-100">
+                <h2 class="wide-track text-xs uppercase font-semibold text-[#111111]">COLORS &amp; SIZES <span class="optional">&middot; Optional</span></h2>
+                <p class="text-[11px] text-neutral-400 mt-2">A product can have plain colors, or sizes that each have their own colors, but not both.</p>
+            </div>
+
+            <div class="flex gap-3" id="mode-switch">
+                <button type="button" class="mode-btn active" data-mode="none">None</button>
+                <button type="button" class="mode-btn" data-mode="colors">Colors only</button>
+                <button type="button" class="mode-btn" data-mode="sizes">Sizes &amp; colors</button>
+            </div>
+
+            <!-- General colors -->
+            <div id="panel-colors" class="hidden space-y-4">
+                <div id="general-colors-container" class="space-y-3"></div>
+                <button type="button" id="add-general-color-btn" class="btn-outline">Add Color</button>
+            </div>
+
+            <!-- Sizes + colors -->
+            <div id="panel-sizes" class="hidden space-y-4">
+                <div id="sizes-container" class="space-y-4"></div>
+                <button type="button" id="add-size-btn" class="btn-outline">Add Size</button>
+            </div>
+        </section>
+
+        <!-- Actions -->
+        <div class="space-y-4">
+            <button type="submit" class="btn-solid w-full">Create Product</button>
+            <p class="text-center"><a href="{% url 'admin-products' %}" class="btn-quiet">Cancel</a></p>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // ------------------------------------------------------------
+    // Media: previews (image/video), type + size checks, main radio
+    // ------------------------------------------------------------
+    const imageSlots = document.querySelectorAll('.image-slot');
+    const MAX_IMAGE = 10 * 1024 * 1024, MAX_VIDEO = 50 * 1024 * 1024;
+    const IMAGE_EXT = ['jpg', 'jpeg', 'png'], VIDEO_EXT = ['mp4', 'mov', 'webm'];
+
+    function fileKind(file) {
+        const ext = file.name.split('.').pop().toLowerCase();
+        if (IMAGE_EXT.includes(ext) && ['image/jpeg', 'image/png'].includes(file.type)) return 'image';
+        if (VIDEO_EXT.includes(ext) && ['video/mp4', 'video/quicktime', 'video/webm'].includes(file.type)) return 'video';
+        return null;
+    }
+
+    // Only slots holding an image can be the main one. Videos hide the radio.
+    function refreshMainRadios() {
+        imageSlots.forEach(slot => {
+            const radio = slot.querySelector('.slot-main');
+            const wrapper = radio.closest('.main-radio');
+            const isImage = slot.dataset.kind === 'image';
+            radio.disabled = !isImage;
+            wrapper.classList.toggle('is-disabled', !isImage);
+            wrapper.style.visibility = slot.dataset.kind === 'video' ? 'hidden' : 'visible';
+        });
+        const checked = document.querySelector('.slot-main:checked');
+        if (!checked || checked.disabled) {
+            const firstImage = Array.from(imageSlots).find(s => s.dataset.kind === 'image') || imageSlots[0];
+            firstImage.querySelector('.slot-main').checked = true;
+        }
+    }
+
+    imageSlots.forEach(slot => {
+        const input = slot.querySelector('.slot-file');
+        const preview = slot.querySelector('.image-preview-container');
+        const placeholder = preview.querySelector('.image-placeholder-text');
+        const meta = slot.querySelector('.slot-meta');
+        const err = slot.querySelector('.slot-error');
+        const clearBtn = slot.querySelector('.slot-clear');
+        const isCover = slot.dataset.slot === '0';
+        let objectUrl = null;
+
+        function reset() {
+            if (objectUrl) { URL.revokeObjectURL(objectUrl); objectUrl = null; }
+            preview.querySelectorAll('img, video, .kind-badge').forEach(n => n.remove());
+            placeholder.style.display = 'flex';
+            slot.dataset.kind = '';
+            meta.textContent = '';
+            clearBtn.hidden = true;
+        }
+
+        input.addEventListener('change', () => {
+            err.textContent = '';
+            reset();
+            const file = input.files && input.files[0];
+            if (!file) { refreshMainRadios(); return; }
+
+            const kind = fileKind(file);
+            let problem = '';
+            if (!kind || (isCover && kind !== 'image')) {
+                problem = isCover ? 'Cover must be a JPG or PNG image.' : 'Only JPG, PNG, MP4, MOV or WEBM files are allowed.';
+            } else if (file.size > (kind === 'image' ? MAX_IMAGE : MAX_VIDEO)) {
+                problem = `Too large. Max ${kind === 'image' ? 10 : 50} MB for ${kind === 'image' ? 'images' : 'videos'}.`;
+            }
+            if (problem) {
+                err.textContent = problem;
+                input.value = '';
+                refreshMainRadios();
+                return;
+            }
+
+            objectUrl = URL.createObjectURL(file);
+            let el;
+            if (kind === 'image') {
+                el = document.createElement('img');
+                el.src = objectUrl;
+            } else {
+                el = document.createElement('video');
+                el.src = objectUrl + '#t=0.1';
+                el.muted = true; el.controls = true; el.playsInline = true; el.preload = 'metadata';
+                const badge = document.createElement('span');
+                badge.className = 'kind-badge';
+                badge.textContent = 'Video';
+                preview.appendChild(badge);
+            }
+            preview.appendChild(el);
+            placeholder.style.display = 'none';
+            slot.dataset.kind = kind;
+            meta.textContent = `${file.name} · ${(file.size / 1048576).toFixed(1)} MB`;
+            clearBtn.hidden = false;
+            refreshMainRadios();
+        });
+
+        clearBtn.addEventListener('click', () => {
+            input.value = '';
+            input.dispatchEvent(new Event('change'));
+        });
+    });
+    refreshMainRadios();
+
+    // ------------------------------------------------------------
+    // Discount: percent badge, duration chips, live summary
+    // ------------------------------------------------------------
+    const priceInput = document.getElementById('id_price');
+    const saleInput = document.getElementById('id_discounted_price');
+    const startInput = document.getElementById('id_discount_starts_at');
+    const endInput = document.getElementById('id_discount_ends_at');
+    const discountPanel = document.getElementById('discount-panel');
+    const pctBadge = document.getElementById('pct-badge');
+    const statusPill = document.getElementById('status-pill');
+    const durLabel = document.getElementById('tl-duration');
+    const summaryEl = document.getElementById('discount-summary');
+    const durationChips = document.querySelectorAll('#duration-chips .chip');
+    let activeHours = null;
+
+    const pad = n => String(n).padStart(2, '0');
+    const toLocalInput = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const parseLocal = input => input.value ? new Date(input.value) : null;
+    const fmt = d => d.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+    function durationText(ms) {
+        const hours = Math.round(ms / 36e5);
+        if (hours < 48) return `${hours} hr${hours === 1 ? '' : 's'}`;
+        return `${Math.round(hours / 24)} days`;
+    }
+
+    function applyDuration(hours) {
+        activeHours = hours;
+        if (hours === 0) {
+            endInput.value = '';
+        } else {
+            const base = parseLocal(startInput) || new Date();
+            endInput.value = toLocalInput(new Date(base.getTime() + hours * 36e5));
+        }
+        updateDiscountUI();
+    }
+
+    function updateDiscountUI() {
+        const price = parseFloat(priceInput.value);
+        const sale = parseFloat(saleInput.value);
+        const hasSale = !isNaN(sale);
+
+        // Dates are only editable once there is a sale price (disabled inputs are not submitted)
+        [startInput, endInput].forEach(i => { i.disabled = !hasSale; });
+        document.getElementById('start-now-btn').disabled = !hasSale;
+        durationChips.forEach(c => {
+            c.disabled = !hasSale;
+            c.classList.toggle('is-active', hasSale && activeHours !== null && Number(c.dataset.hours) === activeHours);
+        });
+        discountPanel.classList.toggle('is-off', !hasSale);
+
+        // Percent badge
+        pctBadge.hidden = !(hasSale && price > 0);
+        if (!pctBadge.hidden) {
+            const over = sale > price;
+            pctBadge.classList.toggle('is-warn', over);
+            pctBadge.textContent = over ? 'Above price' : `-${Math.round((price - sale) / price * 100)}% off`;
+        }
+
+        if (!hasSale) {
+            statusPill.hidden = true;
+            durLabel.textContent = '\u2014';
+            summaryEl.textContent = 'Enter a sale price to set up a schedule.';
+            return;
+        }
+
+        const now = new Date(), s = parseLocal(startInput), e = parseLocal(endInput);
+        durLabel.textContent = e ? (e > (s || now) ? durationText(e - (s || now)) : '\u2014') : '\u221E';
+
+        let text = `Starts ${s ? fmt(s) : 'as soon as you save'}`;
+        text += e ? `, ends ${fmt(e)}.` : ', with no end date.';
+        summaryEl.textContent = text;
+
+        statusPill.hidden = false;
+        statusPill.className = 'status-pill';
+        if (e && e <= now) { statusPill.textContent = 'End date has passed'; statusPill.classList.add('is-warn'); }
+        else if (s && s > now) { statusPill.textContent = 'Scheduled'; statusPill.classList.add('is-soft'); }
+        else { statusPill.textContent = 'Live when saved'; }
+    }
+
+    document.getElementById('duration-chips').addEventListener('click', ev => {
+        const chip = ev.target.closest('.chip');
+        if (chip && !chip.disabled) applyDuration(Number(chip.dataset.hours));
+    });
+    document.getElementById('start-now-btn').addEventListener('click', () => {
+        startInput.value = '';
+        activeHours !== null ? applyDuration(activeHours) : updateDiscountUI();
+    });
+    startInput.addEventListener('input', () => { activeHours !== null ? applyDuration(activeHours) : updateDiscountUI(); });
+    endInput.addEventListener('input', () => { activeHours = null; updateDiscountUI(); });
+    [priceInput, saleInput].forEach(i => i && i.addEventListener('input', updateDiscountUI));
+    updateDiscountUI();
+
+    // ------------------------------------------------------------
+    // Specifications
+    // ------------------------------------------------------------
+    const specContainer = document.getElementById('spec-container');
+
+    function addSpecRow(name = '', value = '') {
+        const row = document.createElement('div');
+        row.className = 'spec-row';
+        row.innerHTML = `
+            <input type="text" name="spec_names[]" class="spec-name" list="spec-name-suggestions" maxlength="100" placeholder="e.g., Model">
+            <input type="text" name="spec_values[]" class="spec-value" maxlength="255" placeholder="e.g., SI-2200X">
+            <button type="button" class="btn-quiet danger remove-spec-btn">Remove</button>
+        `;
+        row.querySelector('.spec-name').value = name;
+        row.querySelector('.spec-value').value = value;
+        specContainer.appendChild(row);
+        return row;
+    }
+
+    document.getElementById('add-spec-btn').addEventListener('click', () => {
+        addSpecRow().querySelector('.spec-name').focus();
+    });
+
+    document.getElementById('spec-chips').addEventListener('click', (event) => {
+        const chip = event.target.closest('.chip');
+        if (!chip) return;
+        // Re-use an empty row if there is one, otherwise add a new one
+        const emptyRow = Array.from(specContainer.querySelectorAll('.spec-row')).find(r =>
+            !r.querySelector('.spec-name').value.trim() && !r.querySelector('.spec-value').value.trim());
+        const row = emptyRow || addSpecRow();
+        row.querySelector('.spec-name').value = chip.dataset.spec;
+        row.querySelector('.spec-value').focus();
+    });
+
+    specContainer.addEventListener('click', (event) => {
+        if (event.target.classList.contains('remove-spec-btn')) {
+            event.target.closest('.spec-row').remove();
+        }
+    });
+
+    addSpecRow();   // start with one empty row (empty rows are ignored on save)
+
+    // ------------------------------------------------------------
+    // Colors / sizes: only one mode can be active
+    // ------------------------------------------------------------
+    const panelColors = document.getElementById('panel-colors');
+    const panelSizes = document.getElementById('panel-sizes');
+    const colorsContainer = document.getElementById('general-colors-container');
+    const sizesContainer = document.getElementById('sizes-container');
+    let currentMode = 'none';
+    let sizeIndex = 0;
+
+    function setPanelState(panel, visible) {
+        panel.classList.toggle('hidden', !visible);
+        // Disabled inputs are not submitted, so the hidden panel never reaches the server
+        panel.querySelectorAll('input').forEach(input => { input.disabled = !visible; });
+    }
+
+    function colorRowHTML(inputName) {
+        return `
+            <input type="text" name="${inputName}" class="color-name" placeholder="e.g., Red">
+            <button type="button" class="btn-quiet danger remove-color-btn">Remove</button>
+        `;
+    }
+
+    function addGeneralColor() {
+        const div = document.createElement('div');
+        div.className = 'color-input-group';
+        div.innerHTML = colorRowHTML('general_colors[]');
+        colorsContainer.appendChild(div);
+        return div;
+    }
+
+    function addSize() {
+        const idx = sizeIndex++;
+        const div = document.createElement('div');
+        div.className = 'size-group';
+        div.dataset.index = idx;
+        div.innerHTML = `
+            <label>Size</label>
+            <input type="text" name="sizes[${idx}][name]" class="size-value" maxlength="50" placeholder="e.g., Small">
+            <div class="color-list"></div>
+            <div class="size-actions">
+                <button type="button" class="btn-outline add-color-btn">Add Color</button>
+                <button type="button" class="btn-quiet danger remove-size-btn">Remove Size</button>
+            </div>
+        `;
+        sizesContainer.appendChild(div);
+        addSizeColor(div);
+        return div;
+    }
+
+    function addSizeColor(sizeGroup) {
+        const idx = sizeGroup.dataset.index;
+        const div = document.createElement('div');
+        div.className = 'color-input-group';
+        div.innerHTML = colorRowHTML(`sizes[${idx}][colors][]`);
+        sizeGroup.querySelector('.color-list').appendChild(div);
+        return div;
+    }
+
+    function applyMode(mode) {
+        currentMode = mode;
+        document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.mode === mode));
+
+        // Make sure each panel has a starting row before it is shown
+        if (mode === 'colors' && !colorsContainer.children.length) addGeneralColor();
+        if (mode === 'sizes' && !sizesContainer.children.length) addSize();
+
+        setPanelState(panelColors, mode === 'colors');
+        setPanelState(panelSizes, mode === 'sizes');
+    }
+
+    document.getElementById('mode-switch').addEventListener('click', (event) => {
+        const btn = event.target.closest('.mode-btn');
+        if (btn) applyMode(btn.dataset.mode);
+    });
+
+    document.getElementById('add-general-color-btn').addEventListener('click', () => {
+        addGeneralColor().querySelector('input').focus();
+    });
+    document.getElementById('add-size-btn').addEventListener('click', () => {
+        addSize().querySelector('.size-value').focus();
+    });
+
+    document.addEventListener('click', (event) => {
+        const target = event.target;
+        if (target.classList.contains('remove-color-btn')) {
+            target.closest('.color-input-group').remove();
+        }
+        if (target.classList.contains('remove-size-btn')) {
+            target.closest('.size-group').remove();
+        }
+        if (target.classList.contains('add-color-btn')) {
+            addSizeColor(target.closest('.size-group')).querySelector('input').focus();
+        }
+    });
+
+    applyMode('none');
+
+    // ------------------------------------------------------------
+    // Validation (mirrors the rules the server checks)
+    // ------------------------------------------------------------
+    function clearClientSideErrors() {
+        const box = document.getElementById('client-side-errors');
+        box.innerHTML = '';
+        box.style.display = 'none';
+    }
+
+    function showClientSideError(message) {
+        const box = document.getElementById('client-side-errors');
+        box.style.display = 'block';
+        const p = document.createElement('p');
+        p.textContent = message;     // textContent: sizes/colors are typed by the admin
+        box.appendChild(p);
+    }
+
+    function validateForm(event) {
+        clearClientSideErrors();
+        let isValid = true;
+
+        // Discounted price can't be higher than the price
+        if (priceInput && saleInput && priceInput.value && saleInput.value) {
+            if (parseFloat(saleInput.value) > parseFloat(priceInput.value)) {
+                showClientSideError('Discounted price cannot be higher than the actual price.');
+                isValid = false;
+            }
+        }
+
+        // Discount schedule
+        if (!isNaN(parseFloat(saleInput.value))) {
+            const s = parseLocal(startInput), e = parseLocal(endInput);
+            if (s && e && e <= s) {
+                showClientSideError('The discount must end after it starts.');
+                isValid = false;
+            } else if (e && e <= new Date()) {
+                showClientSideError('The discount end date is already in the past.');
+                isValid = false;
+            }
+        }
+
+        // Media slots with an error message are blocked
+        if (Array.from(document.querySelectorAll('.slot-error')).some(el => el.textContent.trim())) {
+            showClientSideError('Fix the highlighted media files before saving.');
+            isValid = false;
+        }
+
+        // Specifications: a row needs both a name and a value (empty rows are ignored)
+        specContainer.querySelectorAll('.spec-row').forEach(row => {
+            const name = row.querySelector('.spec-name').value.trim();
+            const value = row.querySelector('.spec-value').value.trim();
+            if ((name && !value) || (!name && value)) {
+                showClientSideError('Each specification needs both a name and a value.');
+                isValid = false;
+            }
+        });
+
+        // Sizes: each size needs a name and at least one color
+        if (currentMode === 'sizes') {
+            let anySize = false;
+            sizesContainer.querySelectorAll('.size-group').forEach(group => {
+                const size = group.querySelector('.size-value').value.trim();
+                const colors = Array.from(group.querySelectorAll('.color-name')).map(i => i.value.trim()).filter(Boolean);
+                if (!size && !colors.length) return;   // fully empty group is ignored
+                anySize = true;
+                if (!size) {
+                    showClientSideError('A size has colors but no size name.');
+                    isValid = false;
+                } else if (!colors.length) {
+                    showClientSideError(`Size '${size}' must have at least one color.`);
+                    isValid = false;
+                }
+            });
+            if (!anySize) {
+                showClientSideError('Add at least one size with a color, or switch to "None".');
+                isValid = false;
+            }
+        }
+
+        if (currentMode === 'colors') {
+            const colors = Array.from(colorsContainer.querySelectorAll('.color-name')).map(i => i.value.trim()).filter(Boolean);
+            if (!colors.length) {
+                showClientSideError('Add at least one color, or switch to "None".');
+                isValid = false;
+            }
+        }
+
+        if (!isValid) {
+            event.preventDefault();
+            document.getElementById('client-side-errors').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return false;
+        }
+
+        refreshMainRadios();   // make sure the "main" radio points at a filled image slot
+        return true;
+    }
+</script>
+{% endblock %}

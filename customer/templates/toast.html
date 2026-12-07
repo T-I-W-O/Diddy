@@ -1,0 +1,95 @@
+{% comment %}
+Shared pop-up notices. Include this in BOTH navbars, nothing else is needed there:
+
+    Admin navbar:     {% include 'notice_toasts.html' with toast_timeout=10000 %}
+    Customer navbar:  {% include 'notice_toasts.html' with toast_timeout=5000 show_messages=True %}
+
+toast_timeout is in milliseconds (default 5000).
+show_messages=True also shows Django's flash messages (add it only where the navbar showed them before).
+{% endcomment %}
+{% with timeout=toast_timeout|default:5000 %}
+{% if toast_notices or show_messages and messages %}
+<div id="toast-stack" class="fixed top-24 right-4 sm:right-6 z-[100] w-[calc(100%-2rem)] sm:w-96 space-y-2.5" role="status" aria-live="polite">
+
+    {% if show_messages %}
+    {% for message in messages %}
+    <div class="toast message-toast relative overflow-hidden border px-4 py-3.5 pr-10 rounded-sm text-xs shadow-lg cursor-pointer transition-opacity duration-300
+                {% if message.level_tag == 'error' or message.level_tag == 'warning' %}border-[#111111] bg-[#111111] text-white{% else %}border-neutral-200 border-l-2 border-l-[#111111] bg-white text-[#111111]{% endif %}"
+         data-timeout="6000">
+        {{ message }}
+        <button type="button" class="toast-close absolute top-2.5 right-3 text-base leading-none opacity-60 hover:opacity-100 cursor-pointer" aria-label="Dismiss">&times;</button>
+        <span class="absolute bottom-0 left-0 h-0.5 w-full origin-left {% if message.level_tag == 'error' or message.level_tag == 'warning' %}bg-white{% else %}bg-[#111111]{% endif %}" style="animation: toastProgress 6s linear forwards;"></span>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {% for n in toast_notices %}
+    <div class="toast notice-toast relative overflow-hidden border border-neutral-200 border-l-2 border-l-[#111111] bg-white text-[#111111] px-4 py-3.5 pr-10 rounded-sm shadow-lg cursor-pointer transition-opacity duration-300"
+         role="button" tabindex="0"
+         data-timeout="{{ timeout }}"
+         data-read-url="{% url 'mark_notice_read' n.id %}"
+         {% if n.url|slice:":1" == "/" %}data-go="{{ n.url }}"{% endif %}>
+        <span class="micro-track text-[9px] font-semibold uppercase bg-[#111111] text-white px-1.5 py-0.5 mr-2">New</span>
+        <span class="text-xs leading-relaxed">{{ n.notice|capfirst }}</span>
+        <button type="button" class="toast-close absolute top-2.5 right-3 text-base leading-none opacity-60 hover:opacity-100 cursor-pointer" aria-label="Dismiss">&times;</button>
+        <span class="absolute bottom-0 left-0 h-0.5 w-full origin-left bg-[#111111]" style="animation: toastProgress {{ timeout }}ms linear forwards;"></span>
+    </div>
+    {% endfor %}
+</div>
+
+<script>
+    (function () {
+        const csrf = "{{ csrf_token }}";
+
+        function fade(toast) {
+            toast.style.opacity = "0";
+            setTimeout(function () { toast.remove(); }, 300);
+        }
+
+        // action "seen": it was shown as a pop-up (never pops up again, stays unread)
+        // action "read": the person tapped it (also marks it read)
+        function send(toast, action) {
+            const url = toast.dataset.readUrl;
+            if (!url) return Promise.resolve();
+            return fetch(url, {
+                method: "POST",
+                headers: { "X-CSRFToken": csrf },
+                body: new URLSearchParams({ action: action }),
+                keepalive: true
+            }).catch(function () {});
+        }
+
+        // Tap: mark as read, then open its link if it has one, otherwise just dismiss
+        function openToast(toast) {
+            const go = toast.dataset.go;
+            send(toast, "read").then(function () {
+                if (go) window.location.href = go;
+                else fade(toast);
+            });
+        }
+
+        document.querySelectorAll("#toast-stack .toast").forEach(function (toast) {
+            if (toast.classList.contains("notice-toast")) {
+                send(toast, "seen");
+                toast.addEventListener("click", function () { openToast(toast); });
+                toast.addEventListener("keydown", function (event) {
+                    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openToast(toast); }
+                });
+            } else {
+                // Django messages: a tap just closes them
+                toast.addEventListener("click", function () { fade(toast); });
+            }
+
+            // The x only closes the pop-up
+            toast.querySelector(".toast-close").addEventListener("click", function (event) {
+                event.stopPropagation();
+                fade(toast);
+            });
+
+            // Ignored: it just disappears (a notice stays unread)
+            setTimeout(function () { fade(toast); }, Number(toast.dataset.timeout));
+        });
+    })();
+</script>
+{% endif %}
+{% endwith %}

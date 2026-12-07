@@ -1,0 +1,1391 @@
+{% extends 'admin_home.html' %}
+
+{% block title %}Edit Product: {{ product.name }} — Admin{% endblock %}
+
+{% block extra_head %}
+<style>
+    /* ------------------------------------------------------------
+       Form controls (Django renders the widgets without classes,
+       so they are styled by selector inside the form)
+       ------------------------------------------------------------ */
+    #product-edit-form input[type="text"],
+    #product-edit-form input[type="number"],
+    #product-edit-form input[type="email"],
+    #product-edit-form input[type="url"],
+    #product-edit-form input[type="datetime-local"],
+    #product-edit-form textarea,
+    #product-edit-form select,
+    #product-edit-form input[type="file"] {
+        width: 100%;
+        border: 1px solid #e5e5e5;
+        background-color: #ffffff;
+        color: #111111;
+        font-size: 13px;
+        padding: 11px 14px;
+        border-radius: 2px;
+        outline: none;
+        transition: border-color 0.2s ease;
+    }
+    #product-edit-form input[type="file"] { padding: 9px 12px; font-size: 12px; }
+    #product-edit-form textarea { resize: vertical; min-height: 110px; }
+    #product-edit-form input:focus,
+    #product-edit-form textarea:focus,
+    #product-edit-form select:focus { border-color: #111111; }
+    #product-edit-form input::placeholder,
+    #product-edit-form textarea::placeholder { color: #9ca3af; }
+    #product-edit-form input[type="checkbox"],
+    #product-edit-form input[type="radio"] { accent-color: #111111; width: 14px; height: 14px; }
+    #product-edit-form input:disabled { background: #fafafa; color: #a3a3a3; cursor: not-allowed; }
+
+    [hidden] { display: none !important; }
+
+    /* Labels */
+    #product-edit-form .form-group > label,
+    #product-edit-form .size-group > label {
+        display: block;
+        margin-bottom: 8px;
+        font-family: 'Archivo', 'Inter', sans-serif;
+        font-size: 10px;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        color: #737373;
+    }
+
+    .full-width { grid-column: 1 / -1; }
+    .helptext { font-size: 11px; color: #737373; margin-top: 6px; }
+    .errorlist { font-size: 12px; color: #b91c1c; margin-top: 6px; }
+    .optional { color: #a3a3a3; text-transform: none; letter-spacing: 0.02em; font-family: 'Inter', sans-serif; }
+
+    /* ------------------------------------------------------------
+       Buttons
+       ------------------------------------------------------------ */
+    .btn-solid, .btn-outline, .btn-quiet, .chip {
+        font-family: 'Archivo', 'Inter', sans-serif;
+        font-size: 10.5px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        border-radius: 2px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .btn-solid { background: #111111; color: #ffffff; border: 1px solid #111111; padding: 14px 24px; font-weight: 500; }
+    .btn-solid:hover { background: #404040; border-color: #404040; }
+    .btn-solid:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-outline { background: #ffffff; color: #111111; border: 1px solid #111111; padding: 11px 18px; font-weight: 500; }
+    .btn-outline:hover { background: #111111; color: #ffffff; }
+    .btn-outline:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-quiet { background: transparent; color: #737373; border: 0; padding: 8px 4px; text-decoration: underline; text-underline-offset: 4px; }
+    .btn-quiet:hover { color: #111111; }
+    .btn-quiet.danger:hover { color: #b91c1c; }
+    .btn-quiet:disabled { opacity: 0.4; cursor: not-allowed; }
+    .chip { background: #ffffff; color: #525252; border: 1px solid #e5e5e5; padding: 7px 12px; font-size: 9.5px; letter-spacing: 0.1em; }
+    .chip:hover { border-color: #111111; color: #111111; }
+    .chip.is-active { background: #111111; border-color: #111111; color: #ffffff; }
+    .chip:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* ------------------------------------------------------------
+       Media grid: one grid of boxes for images AND videos
+       ------------------------------------------------------------ */
+    .formset-item {
+        border: 1px solid #e5e5e5;
+        background-color: #fafafa;
+        padding: 16px;
+        border-radius: 2px;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+    .formset-item.is-main { border-color: #111111; }
+    .formset-item.empty-slot { background-color: #ffffff; border-style: dashed; }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; }
+    .slot-title { font-family: 'Archivo', 'Inter', sans-serif; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: #111111; font-weight: 600; }
+    .slot-note { font-size: 10.5px; color: #a3a3a3; }
+    .main-pill {
+        display: none;
+        background: #111111; color: #ffffff;
+        font: 500 9px 'Archivo', 'Inter', sans-serif;
+        letter-spacing: 0.14em; text-transform: uppercase;
+        padding: 3px 7px; border-radius: 2px;
+    }
+    .formset-item.is-main .main-pill { display: inline-block; }
+    .media-count { font-family: 'Archivo', 'Inter', sans-serif; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: #525252; }
+
+    .image-preview-container {
+        position: relative;
+        width: 100%;
+        padding-bottom: 75%;
+        overflow: hidden;
+        border: 1px solid #e5e5e5;
+        background-color: #f0f0f0;
+        border-radius: 2px;
+    }
+    .image-preview-container img {
+        position: absolute;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        object-fit: contain;
+    }
+    .image-preview-container video {
+        position: absolute;
+        inset: 0;
+        width: 100%; height: 100%;
+        object-fit: contain;
+        background: #000000;
+    }
+    .image-placeholder-text {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 0 10px;
+        font-family: 'Archivo', 'Inter', sans-serif;
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #a3a3a3;
+    }
+    .kind-badge {
+        position: absolute; top: 8px; left: 8px; z-index: 2;
+        background: #111111; color: #ffffff;
+        font: 500 9px 'Archivo', 'Inter', sans-serif;
+        letter-spacing: 0.14em; text-transform: uppercase;
+        padding: 4px 7px; border-radius: 2px;
+    }
+    .slot-error { font-size: 11px; color: #b91c1c; margin-top: 6px; }
+    .slot-error:empty { display: none; }
+    .delete-checkbox-wrapper { display: none; }
+
+    .main-radio {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-family: 'Archivo', 'Inter', sans-serif;
+        font-size: 10px;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        color: #525252;
+        cursor: pointer;
+    }
+    .main-radio.is-disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .formset-item.marked-for-deletion { border-style: dashed; border-color: #111111; }
+    .formset-item.marked-for-deletion::before {
+        content: 'MARKED FOR DELETION';
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: rgba(255, 255, 255, 0.82);
+        color: #111111;
+        font-family: 'Archivo', 'Inter', sans-serif;
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        z-index: 10;
+        pointer-events: none;
+    }
+    .formset-item.marked-for-deletion input,
+    .formset-item.marked-for-deletion select,
+    .formset-item.marked-for-deletion video { pointer-events: none; opacity: 0.35; }
+    .formset-item .delete-button { position: relative; z-index: 11; }
+
+    /* ------------------------------------------------------------
+       Discount scheduler
+       ------------------------------------------------------------ */
+    .sale-row { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: end; }
+    .sale-actions { display: flex; align-items: center; gap: 14px; min-height: 42px; }
+    .pct-badge {
+        background: #111111; color: #ffffff;
+        font: 500 12px 'Archivo', 'Inter', sans-serif;
+        letter-spacing: 0.1em; padding: 11px 14px; border-radius: 2px;
+    }
+    .pct-badge.is-warn { background: #b91c1c; }
+    .status-pill {
+        font: 500 9.5px 'Archivo', 'Inter', sans-serif;
+        letter-spacing: 0.12em; text-transform: uppercase;
+        border: 1px solid #111111; color: #111111;
+        padding: 6px 10px; border-radius: 999px;
+    }
+    .status-pill.is-warn { border-color: #b91c1c; color: #b91c1c; }
+    .status-pill.is-soft { border-color: #d4d4d4; color: #737373; }
+
+    .discount-panel { border: 1px solid #e5e5e5; background: #fafafa; padding: 18px; border-radius: 2px; transition: opacity 0.2s ease; }
+    .discount-panel.is-off { opacity: 0.5; }
+    .timeline { display: grid; grid-template-columns: 1fr 96px 1fr; gap: 0; align-items: stretch; margin-top: 16px; }
+    .tl-point { background: #ffffff; border: 1px solid #e5e5e5; padding: 14px; border-radius: 2px; display: flex; flex-direction: column; gap: 10px; }
+    .tl-head { display: flex; align-items: center; gap: 8px; }
+    .tl-head .btn-quiet { margin-left: auto; padding: 0; font-size: 9.5px; }
+    .tl-dot { width: 9px; height: 9px; border-radius: 50%; background: #111111; }
+    .tl-dot.end { background: #ffffff; border: 2px solid #111111; }
+    .tl-label { font: 500 10px 'Archivo', 'Inter', sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: #111111; }
+    .tl-link { position: relative; display: flex; align-items: center; justify-content: center; }
+    .tl-link::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed #a3a3a3; }
+    .tl-link span {
+        position: relative; background: #fafafa; padding: 3px 8px;
+        font: 500 10px 'Archivo', 'Inter', sans-serif;
+        letter-spacing: 0.1em; text-transform: uppercase; color: #525252; white-space: nowrap;
+    }
+    .adjust-block { margin-top: 18px; padding-top: 16px; border-top: 1px solid #e5e5e5; }
+    .discount-summary { margin-top: 14px; font-size: 12px; color: #525252; line-height: 1.6; }
+    @media (max-width: 640px) {
+        .sale-row { grid-template-columns: 1fr; }
+        .timeline { grid-template-columns: 1fr; }
+        .tl-link { height: 44px; }
+        .tl-link::before { left: 50%; right: auto; top: 0; bottom: 0; border-top: 0; border-left: 1px dashed #a3a3a3; }
+    }
+
+    /* ------------------------------------------------------------
+       Specifications
+       ------------------------------------------------------------ */
+    .spec-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: center; }
+    @media (max-width: 640px) { .spec-row { grid-template-columns: 1fr auto; } .spec-row .spec-name { grid-column: 1 / -1; } }
+
+    /* ------------------------------------------------------------
+       Variant mode selector
+       ------------------------------------------------------------ */
+    .mode-btn {
+        flex: 1;
+        padding: 13px 10px;
+        border: 1px solid #e5e5e5;
+        background: #ffffff;
+        color: #525252;
+        border-radius: 2px;
+        font-family: 'Archivo', 'Inter', sans-serif;
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .mode-btn:hover { border-color: #111111; color: #111111; }
+    .mode-btn.active { background: #111111; border-color: #111111; color: #ffffff; }
+
+    /* ------------------------------------------------------------
+       Sizes & colors
+       ------------------------------------------------------------ */
+    .size-group {
+        border: 1px solid #e5e5e5;
+        background-color: #fafafa;
+        padding: 18px;
+        border-radius: 2px;
+        margin-bottom: 14px;
+    }
+    .color-list { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .color-input-group { display: flex; align-items: center; gap: 12px; }
+    .color-input-group input[type="text"] { flex: 1; }
+    .size-group .size-actions { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px; }
+
+    /* ------------------------------------------------------------
+       Messages + modal
+       ------------------------------------------------------------ */
+    #client-side-errors {
+        display: none;
+        background-color: #111111;
+        color: #ffffff;
+        padding: 14px 18px;
+        border-radius: 2px;
+        font-size: 12px;
+        line-height: 1.6;
+    }
+    #client-side-errors p + p { margin-top: 4px; }
+
+    .modal-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background-color: rgba(0, 0, 0, 0.4);
+        backdrop-filter: blur(2px);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+    .modal-overlay.show { opacity: 1; visibility: visible; }
+    .modal-overlay .modal-content { transform: translateY(-12px); transition: transform 0.25s ease; }
+    .modal-overlay.show .modal-content { transform: translateY(0); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-10">
+
+    <!-- Page header -->
+    <!-- Page header -->
+    <div class="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-neutral-100">
+        <div>
+            <p class="micro-track text-[10px] uppercase text-neutral-400 mb-1">ADMIN &bull; EDIT PRODUCT</p>
+            <h1 class="editorial-serif text-3xl sm:text-4xl font-semibold tracking-[0.04em] text-[#111111]">{{ product.name }}</h1>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <a href="{% url 'product' pk=product.pk %}" target="_blank" rel="noopener"
+               class="btn-outline inline-flex items-center gap-2" title="Opens the customer page in a new tab">
+                See Customer View
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+                    <path d="M7 17L17 7M9 7h8v8"/>
+                </svg>
+            </a>
+            <a href="{% url 'admin-products' %}" class="micro-track text-[10.5px] uppercase text-neutral-600 hover:text-black underline underline-offset-4">
+                &larr; BACK TO PRODUCTS
+            </a>
+        </div>
+    </div>
+
+    <form id="product-edit-form" method="post" enctype="multipart/form-data" onsubmit="return validateForm(event)" class="space-y-10">
+        {% csrf_token %}
+
+        {# --- Django messages --- #}
+        {% if messages %}
+        <div class="space-y-2">
+            {% for message in messages %}
+            <div class="{% if message.tags == 'success' %}border border-neutral-200 bg-neutral-50 text-[#111111]{% else %}bg-neutral-900 text-white{% endif %} px-5 py-3.5 rounded-sm text-xs leading-relaxed">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {# --- Server-side errors --- #}
+        {% if product_form.errors or media_errors or new_media_form.errors or image_formset.non_form_errors or video_formset.non_form_errors %}
+        <div class="bg-neutral-900 text-white px-5 py-4 rounded-sm text-xs leading-relaxed">
+            <p class="micro-track text-[10px] uppercase font-semibold mb-2">There were some errors with your submission</p>
+            <ul class="space-y-1 list-disc pl-4">
+                {% for error in product_form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+                {% for field in product_form %}
+                    {% for error in field.errors %}<li>{{ field.label }}: {{ error }}</li>{% endfor %}
+                {% endfor %}
+                {% for error in media_errors %}<li>Media: {{ error }}</li>{% endfor %}
+                {% for error in new_media_form.non_field_errors %}<li>Media: {{ error }}</li>{% endfor %}
+                {% for field in new_media_form %}
+                    {% for error in field.errors %}<li>Media: {{ error }}</li>{% endfor %}
+                {% endfor %}
+                {% for error in image_formset.non_form_errors %}<li>Images: {{ error }}</li>{% endfor %}
+                {% for error in video_formset.non_form_errors %}<li>Videos: {{ error }}</li>{% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+        <div id="client-side-errors" role="alert"></div>
+
+        <!-- Product details -->
+        <section class="border border-neutral-200 bg-white rounded-sm p-5 sm:p-8 space-y-6">
+            <h2 class="wide-track text-xs uppercase font-semibold text-[#111111] pb-4 border-b border-neutral-100">PRODUCT DETAILS</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                {% for field in product_form.general_fields %}
+                <div class="form-group {% if field.name == 'description' %}full-width{% endif %}">
+                    <label for="{{ field.id_for_label }}">
+                        {{ field.label }}{% if not field.field.required %} <span class="optional">&middot; Optional</span>{% endif %}
+                    </label>
+                    {{ field }}
+                    {% if field.help_text %}<p class="helptext">{{ field.help_text }}</p>{% endif %}
+                    {% for error in field.errors %}<p class="errorlist">{{ error }}</p>{% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- Discount -->
+        <section class="border border-neutral-200 bg-white rounded-sm p-5 sm:p-8 space-y-6">
+            <div class="pb-4 border-b border-neutral-100 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                    <h2 class="wide-track text-xs uppercase font-semibold text-[#111111]">DISCOUNT <span class="optional">&middot; Optional</span></h2>
+                    <p class="text-[11px] text-neutral-400 mt-2">Change the sale price, make the discount run longer or shorter, or remove it. Nothing is saved until you press Save Changes.</p>
+                </div>
+                <span id="status-pill" class="status-pill" hidden></span>
+            </div>
+
+            <div class="sale-row">
+                <div class="form-group">
+                    <label for="{{ product_form.discounted_price.id_for_label }}">Sale price</label>
+                    {{ product_form.discounted_price }}
+                    {% for error in product_form.discounted_price.errors %}<p class="errorlist">{{ error }}</p>{% endfor %}
+                </div>
+                <div class="sale-actions">
+                    <span id="pct-badge" class="pct-badge" hidden></span>
+                    <button type="button" id="remove-discount-btn" class="btn-quiet danger" hidden>Remove discount</button>
+                </div>
+            </div>
+
+            <div class="discount-panel is-off" id="discount-panel">
+                <p class="micro-track text-[10px] uppercase text-neutral-500 mb-3">Run for <span class="optional">&middot; counted from the start time</span></p>
+                <div class="flex flex-wrap gap-2" id="duration-chips">
+                    <button type="button" class="chip" data-hours="24">24 hours</button>
+                    <button type="button" class="chip" data-hours="72">3 days</button>
+                    <button type="button" class="chip" data-hours="168">7 days</button>
+                    <button type="button" class="chip" data-hours="336">14 days</button>
+                    <button type="button" class="chip" data-hours="720">30 days</button>
+                    <button type="button" class="chip" data-hours="0">No end date</button>
+                </div>
+
+                <div class="timeline">
+                    <div class="tl-point">
+                        <div class="tl-head">
+                            <span class="tl-dot"></span><span class="tl-label">Starts</span>
+                            <button type="button" class="btn-quiet" id="start-now-btn">Immediately</button>
+                        </div>
+                        {{ product_form.discount_starts_at }}
+                        {% for error in product_form.discount_starts_at.errors %}<p class="errorlist">{{ error }}</p>{% endfor %}
+                        <p class="helptext" style="margin:0">Empty means it is live straight away.</p>
+                    </div>
+
+                    <div class="tl-link"><span id="tl-duration">&mdash;</span></div>
+
+                    <div class="tl-point">
+                        <div class="tl-head"><span class="tl-dot end"></span><span class="tl-label">Ends</span></div>
+                        {{ product_form.discount_ends_at }}
+                        {% for error in product_form.discount_ends_at.errors %}<p class="errorlist">{{ error }}</p>{% endfor %}
+                        <p class="helptext" style="margin:0">Empty means it runs until you remove it.</p>
+                    </div>
+                </div>
+
+                <div class="adjust-block">
+                    <p class="micro-track text-[10px] uppercase text-neutral-500 mb-3">Make it longer or shorter</p>
+                    <div class="flex flex-wrap gap-2" id="adjust-chips">
+                        <button type="button" class="chip" data-days="-7">&minus; 7 days</button>
+                        <button type="button" class="chip" data-days="-1">&minus; 1 day</button>
+                        <button type="button" class="chip" data-days="1">+ 1 day</button>
+                        <button type="button" class="chip" data-days="7">+ 7 days</button>
+                        <button type="button" class="chip" data-days="30">+ 30 days</button>
+                    </div>
+                    <p class="slot-error" id="adjust-hint"></p>
+                </div>
+
+                <p class="discount-summary" id="discount-summary"></p>
+            </div>
+        </section>
+
+        <!-- Images & videos: ONE grid of boxes (existing files first, then the empty boxes) -->
+        <section class="border border-neutral-200 bg-white rounded-sm p-5 sm:p-8 space-y-6">
+            <div class="pb-4 border-b border-neutral-100 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                    <h2 class="wide-track text-xs uppercase font-semibold text-[#111111]">PRODUCT IMAGES &amp; VIDEOS</h2>
+                    <p class="text-[11px] text-neutral-400 mt-2">
+                        {{ max_media }} boxes in total. The files already on this product fill the first boxes, and the empty boxes are what is left.
+                        Each box is an image or a video, but the main file must be an image.
+                    </p>
+                    <p class="text-[11px] text-neutral-400 mt-1">
+                        JPG or PNG up to 10 MB &middot; MP4, MOV or WEBM up to 50 MB &middot; up to {{ max_videos }} videos
+                    </p>
+                </div>
+                <p class="media-count">Boxes used: <span id="media-count">0 / {{ max_media }}</span></p>
+            </div>
+
+            {{ image_formset.management_form }}
+            {{ video_formset.management_form }}
+
+            <div id="media-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
+                 data-max="{{ max_media }}" data-max-videos="{{ max_videos }}" data-main-choice="{{ main_choice }}">
+
+                {# --- Existing images --- #}
+                {% for form in image_formset %}
+                <div class="formset-item media-card {% if form.DELETE.value %}marked-for-deletion{% endif %}"
+                     data-kind="image" data-existing="1"
+                     data-is-main="{% if form.instance.type == 'Main' %}1{% endif %}">
+                    {{ form.id }}
+                    <div class="card-head">
+                        <span class="slot-title">Image</span>
+                        <span class="main-pill">Main</span>
+                    </div>
+                    <div class="image-preview-container">
+                        {% if form.instance.pk and form.instance.image %}
+                            <span class="kind-badge">Image</span>
+                            <img src="{{ form.instance.image.url }}" alt="Product image">
+                        {% else %}
+                            <span class="image-placeholder-text">No image</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ form.image.id_for_label }}">Replace image</label>
+                        {{ form.image }}
+                        {% for error in form.image.errors %}<p class="errorlist">{{ error }}</p>{% endfor %}
+                        <p class="slot-error"></p>
+                    </div>
+
+                    <label class="main-radio">
+                        <input type="radio" name="main_choice" class="slot-main" value="img:{{ form.instance.pk }}">
+                        <span>Main image</span>
+                    </label>
+
+                    <div class="delete-checkbox-wrapper">{{ form.DELETE }}</div>
+                    <button type="button" class="btn-quiet danger delete-button self-start" data-original-text="Delete Image">
+                        <span class="button-text">{% if form.DELETE.value %}Undo Delete{% else %}Delete Image{% endif %}</span>
+                    </button>
+                </div>
+                {% endfor %}
+
+                {# --- Existing videos --- #}
+                {% for form in video_formset %}
+                <div class="formset-item media-card {% if form.DELETE.value %}marked-for-deletion{% endif %}"
+                     data-kind="video" data-existing="1">
+                    {{ form.id }}
+                    <div class="card-head">
+                        <span class="slot-title">Video</span>
+                        <span class="slot-note">Can't be the main file</span>
+                    </div>
+                    <div class="image-preview-container">
+                        {% if form.instance.pk and form.instance.video %}
+                            <span class="kind-badge">Video</span>
+                            <video src="{{ form.instance.video.url }}#t=0.1" controls muted playsinline preload="metadata"></video>
+                        {% else %}
+                            <span class="image-placeholder-text">No video</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ form.video.id_for_label }}">Replace video</label>
+                        {{ form.video }}
+                        {% for error in form.video.errors %}<p class="errorlist">{{ error }}</p>{% endfor %}
+                        <p class="slot-error"></p>
+                    </div>
+
+                    <div class="delete-checkbox-wrapper">{{ form.DELETE }}</div>
+                    <button type="button" class="btn-quiet danger delete-button self-start" data-original-text="Delete Video">
+                        <span class="button-text">{% if form.DELETE.value %}Undo Delete{% else %}Delete Video{% endif %}</span>
+                    </button>
+                </div>
+                {% endfor %}
+
+                {# --- Empty boxes: whatever is left of the total (JS keeps this in step as files are removed or added) --- #}
+                {% for n in "12345" %}
+                <div class="formset-item media-card empty-slot" data-kind="empty" data-existing="0" {% if forloop.counter > empty_visible %}hidden{% endif %}>
+                    <div class="card-head">
+                        <span class="slot-title">Empty box</span>
+                        <span class="slot-note">Image or video</span>
+                    </div>
+                    <div class="image-preview-container">
+                        <span class="image-placeholder-text">Add an image or a video</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="id_new_media_{{ forloop.counter }}">Choose file</label>
+                        <input type="file" name="new_media_{{ forloop.counter }}" id="id_new_media_{{ forloop.counter }}"
+                               accept="image/jpeg,image/png,video/mp4,video/quicktime,video/webm">
+                        <p class="slot-error"></p>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-3">
+                        <label class="main-radio is-disabled">
+                            <input type="radio" name="main_choice" class="slot-main" value="new:{{ forloop.counter }}" disabled>
+                            <span>Main image</span>
+                        </label>
+                        <button type="button" class="btn-quiet danger slot-clear" hidden>Remove</button>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <p id="media-full-note" class="text-[11px] text-neutral-500" hidden>
+                All {{ max_media }} boxes are in use. Delete a file to free a box for something new.
+            </p>
+        </section>
+
+        <!-- Specifications -->
+        <section class="border border-neutral-200 bg-white rounded-sm p-5 sm:p-8 space-y-6">
+            <div class="pb-4 border-b border-neutral-100">
+                <h2 class="wide-track text-xs uppercase font-semibold text-[#111111]">SPECIFICATIONS <span class="optional">&middot; Optional</span></h2>
+                <p class="text-[11px] text-neutral-400 mt-2">Details beyond colors and sizes, such as model, power or material. Edit a row, or remove it to delete it.</p>
+            </div>
+
+            <!-- Tells the server this section was on the page, so a missing list is never treated as "delete everything" -->
+            <input type="hidden" name="specs_submitted" value="1">
+
+            <div class="space-y-3">
+                <p class="micro-track text-[10px] uppercase text-neutral-500">Quick add</p>
+                <div class="flex flex-wrap gap-2" id="spec-chips">
+                    <button type="button" class="chip" data-spec="Brand">Brand</button>
+                    <button type="button" class="chip" data-spec="Model">Model</button>
+                    <button type="button" class="chip" data-spec="Power (Watts)">Power (Watts)</button>
+                    <button type="button" class="chip" data-spec="Voltage">Voltage</button>
+                    <button type="button" class="chip" data-spec="Material">Material</button>
+                    <button type="button" class="chip" data-spec="Capacity">Capacity</button>
+                    <button type="button" class="chip" data-spec="Weight">Weight</button>
+                    <button type="button" class="chip" data-spec="Dimensions">Dimensions</button>
+                    <button type="button" class="chip" data-spec="Warranty">Warranty</button>
+                </div>
+            </div>
+
+            <datalist id="spec-name-suggestions">
+                <option value="Brand"><option value="Model"><option value="Power (Watts)"><option value="Voltage">
+                <option value="Material"><option value="Capacity"><option value="Weight"><option value="Dimensions">
+                <option value="Warranty"><option value="Origin"><option value="Type">
+            </datalist>
+
+            <div id="spec-container" class="space-y-3">
+                {% for spec in product.specifications.all %}
+                <div class="spec-row">
+                    <input type="hidden" name="spec_ids[]" value="{{ spec.id }}">
+                    <input type="text" name="spec_names[]" class="spec-name" list="spec-name-suggestions" maxlength="100" value="{{ spec.name }}" placeholder="e.g., Model">
+                    <input type="text" name="spec_values[]" class="spec-value" maxlength="255" value="{{ spec.value }}" placeholder="e.g., SI-2200X">
+                    <button type="button" class="btn-quiet danger remove-spec-btn">Remove</button>
+                </div>
+                {% empty %}
+                <p id="no-specs-message" class="text-xs text-neutral-400">No specifications yet. Add one below.</p>
+                {% endfor %}
+            </div>
+
+            <button type="button" id="add-spec-btn" class="btn-outline">Add Specification</button>
+        </section>
+
+        <!-- Colors & sizes (one mode at a time) -->
+        <section class="border border-neutral-200 bg-white rounded-sm p-5 sm:p-8 space-y-6">
+            <div class="pb-4 border-b border-neutral-100">
+                <h2 class="wide-track text-xs uppercase font-semibold text-[#111111]">COLORS &amp; SIZES <span class="optional">&middot; Optional</span></h2>
+                <p class="text-[11px] text-neutral-400 mt-2">A product can have plain colors, or sizes that each have their own colors, but not both.</p>
+            </div>
+
+            {% with general_variant=product.color_variants.first %}
+
+            {% if product.size_variants.exists and general_variant and general_variant.colors.exists %}
+            <div class="bg-neutral-900 text-white px-4 py-3 rounded-sm text-xs leading-relaxed">
+                This product currently has both sizes and general colors. Pick one below. The other one is removed when you save.
+            </div>
+            {% endif %}
+
+            <div class="flex gap-3" id="mode-switch"
+                 data-initial="{% if product.size_variants.exists %}sizes{% elif general_variant and general_variant.colors.exists %}colors{% else %}none{% endif %}">
+                <button type="button" class="mode-btn" data-mode="none">None</button>
+                <button type="button" class="mode-btn" data-mode="colors">Colors only</button>
+                <button type="button" class="mode-btn" data-mode="sizes">Sizes &amp; colors</button>
+            </div>
+            <p id="mode-note" class="helptext" style="margin-top:0"></p>
+
+            <!-- General colors -->
+            <div id="panel-colors" class="hidden space-y-4">
+                <div id="general-colors-container" class="space-y-3">
+                    {% if general_variant %}
+                        {% for color in general_variant.colors.all %}
+                        <div class="color-input-group">
+                            <input type="text" class="color-name" value="{{ color.color_name }}" placeholder="e.g., Blue">
+                            <input type="hidden" class="color-db-id" value="{{ color.id }}">
+                            <button type="button" class="btn-quiet danger remove-color-btn">Remove</button>
+                        </div>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+                <button type="button" id="add-general-color-btn" class="btn-outline">Add Color</button>
+            </div>
+
+            <!-- Sizes + colors -->
+            <div id="panel-sizes" class="hidden space-y-4">
+                <div id="sizes-container" class="space-y-4">
+                    {% for size in product.size_variants.all %}
+                    <div class="size-group">
+                        <label>Size</label>
+                        <input type="text" class="size-value" value="{{ size.size }}" placeholder="e.g., Small">
+                        <input type="hidden" class="size-db-id" value="{{ size.id }}">
+
+                        <div class="color-list">
+                            {% for color in size.colors.all %}
+                            <div class="color-input-group">
+                                <input type="text" class="color-name" value="{{ color.color_name }}" placeholder="e.g., Red">
+                                <input type="hidden" class="color-db-id" value="{{ color.id }}">
+                                <button type="button" class="btn-quiet danger remove-color-btn">Remove</button>
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="size-actions">
+                            <button type="button" class="btn-outline add-color-btn">Add Color</button>
+                            <button type="button" class="btn-quiet danger remove-size-btn">Remove Size</button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <button type="button" id="add-size-btn" class="btn-outline">Add Size</button>
+            </div>
+
+            {% endwith %}
+        </section>
+
+        <!-- Hidden input to hold the JSON data -->
+        <input type="hidden" name="product_variations_json" id="product-variations-json">
+
+        <!-- Actions -->
+        <div class="space-y-8">
+            <button type="submit" class="btn-solid w-full">Save Changes</button>
+
+            <div class="pt-6 border-t border-neutral-100 flex items-center justify-between gap-4">
+                <p class="text-[11px] text-neutral-400">Deleting a product can't be undone.</p>
+                <button type="button" id="delete-product-button" class="btn-quiet danger">Delete Product</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Delete confirmation modal -->
+<div id="delete-confirm-modal" class="modal-overlay">
+    <div class="modal-content bg-white border border-neutral-200 rounded-sm shadow-2xl max-w-sm w-full p-8 text-center space-y-6">
+        <div class="space-y-3">
+            <p class="micro-track text-[10px] uppercase text-neutral-400">Please confirm</p>
+            <h3 class="editorial-serif text-2xl font-semibold text-[#111111]">Delete this product?</h3>
+            <p class="text-xs text-neutral-600 leading-relaxed">Are you sure you want to delete this product? This action cannot be undone.</p>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+            <button type="button" class="cancel-delete btn-outline">Cancel</button>
+            <button type="button" class="confirm-delete btn-solid">Delete</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // ============================================================
+    // Media grid: existing images + videos fill the first boxes,
+    // the empty boxes are what is left of the total
+    // ============================================================
+    const IMAGE_EXT = ['jpg', 'jpeg', 'png'], VIDEO_EXT = ['mp4', 'mov', 'webm'];
+    const IMAGE_MIME = ['image/jpeg', 'image/png'], VIDEO_MIME = ['video/mp4', 'video/quicktime', 'video/webm'];
+    const MAX_IMAGE = 10 * 1024 * 1024, MAX_VIDEO = 50 * 1024 * 1024;
+
+    const grid = document.getElementById('media-grid');
+    const MAX_MEDIA = parseInt(grid.dataset.max, 10);
+    const MAX_VIDEOS = parseInt(grid.dataset.maxVideos, 10);
+    const countEl = document.getElementById('media-count');
+    const fullNote = document.getElementById('media-full-note');
+
+    function fileKind(file) {
+        const ext = file.name.split('.').pop().toLowerCase();
+        if (IMAGE_EXT.includes(ext) && IMAGE_MIME.includes(file.type)) return 'image';
+        if (VIDEO_EXT.includes(ext) && VIDEO_MIME.includes(file.type)) return 'video';
+        return null;
+    }
+
+    const allCards = () => Array.from(grid.querySelectorAll('.media-card'));
+    const isEmptyCard = card => card.dataset.kind === 'empty';
+    const isDeleted = card => card.classList.contains('marked-for-deletion');
+    const fileOf = card => {
+        const input = card.querySelector('input[type="file"]');
+        return input && input.files && input.files[0] ? input.files[0] : null;
+    };
+    // An existing card keeps its kind; an empty box takes the kind of the file chosen in it
+    const cardKind = card => isEmptyCard(card) ? (fileOf(card) ? fileKind(fileOf(card)) : null) : card.dataset.kind;
+
+    const keptExisting = () => allCards().filter(c => !isEmptyCard(c) && !isDeleted(c));
+    const filledEmpties = () => allCards().filter(c => isEmptyCard(c) && fileOf(c));
+    const usedCount = () => keptExisting().length + filledEmpties().length;
+    const videoCount = (except) => allCards().filter(c => c !== except && !isDeleted(c) && cardKind(c) === 'video').length;
+    const isEligibleMain = card => !isDeleted(card) && cardKind(card) === 'image' && !!card.querySelector('.slot-main');
+
+    // Shows exactly as many empty boxes as there are free places (filled boxes always stay visible)
+    function layout() {
+        const empties = allCards().filter(isEmptyCard);
+        let free = Math.max(0, MAX_MEDIA - keptExisting().length - filledEmpties().length);
+
+        empties.forEach(card => {
+            if (fileOf(card)) { card.hidden = false; }
+            else if (free > 0) { card.hidden = false; free--; }
+            else { card.hidden = true; }
+        });
+
+        const used = usedCount();
+        countEl.textContent = `${used} / ${MAX_MEDIA}`;
+        fullNote.hidden = used < MAX_MEDIA;
+    }
+
+    // Exactly one main image, and only an image can be it
+    function syncMain(preferred) {
+        const withRadio = allCards().filter(c => c.querySelector('.slot-main'));
+        const ok = withRadio.filter(isEligibleMain);
+
+        let main = preferred && ok.includes(preferred) ? preferred : null;
+        main = main
+            || ok.find(c => c.querySelector('.slot-main').checked)
+            || ok.find(c => c.querySelector('.slot-main').value === grid.dataset.mainChoice)
+            || ok.find(c => c.dataset.isMain === '1')
+            || ok[0]
+            || null;
+
+        withRadio.forEach(card => {
+            const radio = card.querySelector('.slot-main');
+            const enabled = ok.includes(card);
+            radio.disabled = !enabled;
+            radio.closest('.main-radio').classList.toggle('is-disabled', !enabled);
+            radio.checked = card === main;
+            card.classList.toggle('is-main', card === main);
+        });
+    }
+
+    grid.addEventListener('change', (event) => {
+        if (event.target.classList.contains('slot-main')) {
+            syncMain(event.target.closest('.media-card'));
+        }
+    });
+
+    // --- Choosing a file (replace an existing one, or fill an empty box) ---
+    const mb = bytes => (bytes / 1048576).toFixed(1) + ' MB';
+
+    function rememberPreview(preview) { preview._original = preview.innerHTML; }
+    grid.querySelectorAll('.image-preview-container').forEach(rememberPreview);
+
+    function onFile(input) {
+        const card = input.closest('.media-card');
+        const preview = card.querySelector('.image-preview-container');
+        const err = card.querySelector('.slot-error');
+        const clearBtn = card.querySelector('.slot-clear');
+        err.textContent = '';
+        if (preview._url) { URL.revokeObjectURL(preview._url); preview._url = null; }
+        if (clearBtn) clearBtn.hidden = true;
+
+        const file = input.files && input.files[0];
+        if (!file) {
+            preview.innerHTML = preview._original || '';
+            return;
+        }
+
+        const kind = fileKind(file);
+        let problem = '';
+        if (!kind) {
+            problem = 'Only JPG, PNG, MP4, MOV or WEBM files are allowed.';
+        } else if (!isEmptyCard(card) && kind !== card.dataset.kind) {
+            problem = card.dataset.kind === 'image'
+                ? 'This box holds an image, so it can only be replaced by a JPG or PNG.'
+                : 'This box holds a video, so it can only be replaced by an MP4, MOV or WEBM.';
+        } else if (file.size > (kind === 'image' ? MAX_IMAGE : MAX_VIDEO)) {
+            problem = `Too large (${mb(file.size)}). Max ${kind === 'image' ? '10' : '50'} MB for ${kind === 'image' ? 'images' : 'videos'}.`;
+        } else if (isEmptyCard(card) && kind === 'video' && videoCount(card) >= MAX_VIDEOS) {
+            problem = `A product can have at most ${MAX_VIDEOS} videos.`;
+        }
+
+        if (problem) {
+            err.textContent = problem;
+            input.value = '';
+            preview.innerHTML = preview._original || '';
+            return;
+        }
+
+        const url = URL.createObjectURL(file);
+        preview._url = url;
+        preview.innerHTML = '';
+
+        const badge = document.createElement('span');
+        badge.className = 'kind-badge';
+        badge.textContent = kind === 'video' ? 'Video \u00b7 ' + mb(file.size) : 'Image';
+        preview.appendChild(badge);
+
+        if (kind === 'image') {
+            const img = document.createElement('img');
+            img.src = url;
+            img.alt = '';
+            preview.appendChild(img);
+        } else {
+            const video = document.createElement('video');
+            video.src = url + '#t=0.1';
+            video.muted = true; video.controls = true; video.playsInline = true; video.preload = 'metadata';
+            preview.appendChild(video);
+        }
+        if (clearBtn) clearBtn.hidden = false;
+    }
+
+    grid.addEventListener('change', (event) => {
+        const input = event.target.closest('input[type="file"]');
+        if (!input) return;
+        onFile(input);
+        layout();
+        syncMain();
+    });
+
+    grid.addEventListener('click', (event) => {
+        // Empty box: take the chosen file back out
+        const clearBtn = event.target.closest('.slot-clear');
+        if (clearBtn) {
+            const input = clearBtn.closest('.media-card').querySelector('input[type="file"]');
+            input.value = '';
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+            return;
+        }
+
+        // Existing file: mark for deletion / undo
+        const del = event.target.closest('.delete-button');
+        if (!del) return;
+        event.preventDefault();
+
+        const card = del.closest('.media-card');
+        const err = card.querySelector('.slot-error');
+        const checkbox = card.querySelector('input[type="checkbox"][id$="-DELETE"]');
+        const marking = !isDeleted(card);
+
+        if (!marking && usedCount() + 1 > MAX_MEDIA) {
+            err.textContent = 'No free box left. Remove another file first.';
+            return;
+        }
+        err.textContent = '';
+        card.classList.toggle('marked-for-deletion', marking);
+        if (checkbox) checkbox.checked = marking;
+        del.querySelector('.button-text').textContent = marking ? 'Undo Delete' : del.dataset.originalText;
+
+        layout();
+        syncMain();
+    });
+
+    layout();
+    syncMain();
+
+    // ============================================================
+    // Discount: sale price, schedule, longer / shorter / remove
+    // ============================================================
+    const priceInput = document.getElementById('id_price');
+    const saleInput = document.getElementById('id_discounted_price');
+    const startInput = document.getElementById('id_discount_starts_at');
+    const endInput = document.getElementById('id_discount_ends_at');
+    const discountPanel = document.getElementById('discount-panel');
+    const pctBadge = document.getElementById('pct-badge');
+    const statusPill = document.getElementById('status-pill');
+    const durLabel = document.getElementById('tl-duration');
+    const summaryEl = document.getElementById('discount-summary');
+    const hintEl = document.getElementById('adjust-hint');
+    const removeBtn = document.getElementById('remove-discount-btn');
+    const startNowBtn = document.getElementById('start-now-btn');
+    const durationChips = document.querySelectorAll('#duration-chips .chip');
+    const adjustChips = document.querySelectorAll('#adjust-chips .chip');
+
+    const original = { sale: saleInput.value, start: startInput.value, end: endInput.value };
+    let activeHours = null;
+    let removed = false;
+
+    const pad = n => String(n).padStart(2, '0');
+    const toLocalInput = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const parseLocal = input => input.value ? new Date(input.value) : null;
+    const fmt = d => d.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    const setHint = text => { hintEl.textContent = text || ''; };
+
+    function humanize(ms) {
+        const mins = Math.max(1, Math.round(ms / 60000));
+        const d = Math.floor(mins / 1440), h = Math.floor((mins % 1440) / 60), m = mins % 60;
+        if (d) return `${d} day${d > 1 ? 's' : ''}${h ? ` ${h} hr${h > 1 ? 's' : ''}` : ''}`;
+        if (h) return `${h} hr${h > 1 ? 's' : ''}${m ? ` ${m} min` : ''}`;
+        return `${m} min`;
+    }
+
+    function applyDuration(hours) {
+        setHint('');
+        activeHours = hours;
+        if (hours === 0) {
+            endInput.value = '';
+        } else {
+            const base = parseLocal(startInput) || new Date();
+            endInput.value = toLocalInput(new Date(base.getTime() + hours * 36e5));
+        }
+        updateDiscountUI();
+    }
+
+    // Extend (+) or shorten (-) the current end date by whole days
+    function shiftEnd(days) {
+        setHint('');
+        const now = new Date(), s = parseLocal(startInput), e = parseLocal(endInput);
+        const floor = (s && s > now) ? s : now;           // the earliest the discount could end
+        const hasLiveEnd = e && e > floor;
+
+        if (days < 0 && !hasLiveEnd) return;
+        const base = hasLiveEnd ? e : floor;              // expired or open-ended: count from now (or the start)
+        const next = new Date(base.getTime() + days * 864e5);
+
+        if (next <= floor) {
+            setHint('That would end the discount before it begins. Use "Remove discount" to cancel it instead.');
+            return;
+        }
+        activeHours = null;
+        endInput.value = toLocalInput(next);
+        updateDiscountUI();
+    }
+
+    function updateDiscountUI() {
+        const price = parseFloat(priceInput.value);
+        const sale = parseFloat(saleInput.value);
+        const hasSale = !isNaN(sale);
+        const now = new Date(), s = parseLocal(startInput), e = parseLocal(endInput);
+        const floor = (s && s > now) ? s : now;
+        const hasLiveEnd = !!(e && e > floor);
+
+        // Dates are only editable once there is a sale price (disabled inputs are not submitted)
+        [startInput, endInput].forEach(i => { i.disabled = !hasSale; });
+        startNowBtn.disabled = !hasSale;
+        durationChips.forEach(c => {
+            c.disabled = !hasSale;
+            c.classList.toggle('is-active', hasSale && activeHours !== null && Number(c.dataset.hours) === activeHours);
+        });
+        adjustChips.forEach(c => { c.disabled = !hasSale || (Number(c.dataset.days) < 0 && !hasLiveEnd); });
+        discountPanel.classList.toggle('is-off', !hasSale);
+
+        // Remove / undo button
+        removeBtn.hidden = !(hasSale || removed);
+        removeBtn.textContent = removed ? 'Undo remove' : 'Remove discount';
+
+        // Percent badge
+        pctBadge.hidden = !(hasSale && price > 0);
+        if (!pctBadge.hidden) {
+            const over = sale > price;
+            pctBadge.classList.toggle('is-warn', over);
+            pctBadge.textContent = over ? 'Above price' : `-${Math.round((price - sale) / price * 100)}% off`;
+        }
+
+        statusPill.className = 'status-pill';
+        if (!hasSale) {
+            durLabel.textContent = '\u2014';
+            if (removed) {
+                statusPill.hidden = false;
+                statusPill.textContent = 'Discount will be removed';
+                statusPill.classList.add('is-warn');
+                summaryEl.textContent = 'The discount is removed when you save. Press "Undo remove" to keep it.';
+            } else {
+                statusPill.hidden = true;
+                summaryEl.textContent = 'Enter a sale price to set up a schedule.';
+            }
+            return;
+        }
+
+        durLabel.textContent = e ? (e > (s || now) ? humanize(e - (s || now)) : '\u2014') : '\u221E';
+
+        let text = `Starts ${s ? fmt(s) : 'as soon as you save'}`;
+        text += e ? `, ends ${fmt(e)}.` : ', with no end date.';
+        summaryEl.textContent = text;
+
+        statusPill.hidden = false;
+        if (e && e <= now) {
+            statusPill.textContent = 'Expired';
+            statusPill.classList.add('is-warn');
+            summaryEl.textContent = text + ' It has expired, so customers see the regular price. Extend it, or remove it.';
+        } else if (s && s > now) {
+            statusPill.textContent = `Starts in ${humanize(s - now)}`;
+            statusPill.classList.add('is-soft');
+        } else {
+            statusPill.textContent = e ? `Live \u00b7 ends in ${humanize(e - now)}` : 'Live \u00b7 no end date';
+        }
+    }
+
+    document.getElementById('duration-chips').addEventListener('click', ev => {
+        const chip = ev.target.closest('.chip');
+        if (chip && !chip.disabled) applyDuration(Number(chip.dataset.hours));
+    });
+    document.getElementById('adjust-chips').addEventListener('click', ev => {
+        const chip = ev.target.closest('.chip');
+        if (chip && !chip.disabled) shiftEnd(Number(chip.dataset.days));
+    });
+    startNowBtn.addEventListener('click', () => {
+        startInput.value = '';
+        activeHours !== null ? applyDuration(activeHours) : updateDiscountUI();
+    });
+    startInput.addEventListener('input', () => { setHint(''); activeHours !== null ? applyDuration(activeHours) : updateDiscountUI(); });
+    endInput.addEventListener('input', () => { setHint(''); activeHours = null; updateDiscountUI(); });
+    priceInput.addEventListener('input', updateDiscountUI);
+    saleInput.addEventListener('input', () => {
+        setHint('');
+        if (removed && saleInput.value) removed = false;   // typing a new price cancels the removal
+        updateDiscountUI();
+    });
+
+    removeBtn.addEventListener('click', () => {
+        setHint('');
+        if (!removed) {
+            removed = Boolean(original.sale);               // only "pending removal" if there was a saved discount
+            saleInput.value = '';
+            startInput.value = '';
+            endInput.value = '';
+            activeHours = null;
+        } else {
+            removed = false;
+            saleInput.value = original.sale;
+            startInput.value = original.start;
+            endInput.value = original.end;
+        }
+        updateDiscountUI();
+    });
+    updateDiscountUI();
+
+    // ============================================================
+    // Delete product confirmation modal
+    // ============================================================
+    const deleteConfirmModal = document.getElementById('delete-confirm-modal');
+    document.getElementById('delete-product-button').addEventListener('click', () => deleteConfirmModal.classList.add('show'));
+    deleteConfirmModal.querySelector('.cancel-delete').addEventListener('click', () => deleteConfirmModal.classList.remove('show'));
+    deleteConfirmModal.querySelector('.confirm-delete').addEventListener('click', () => {
+        window.location.href = "{% url 'delete_product' product.pk %}";
+    });
+    deleteConfirmModal.addEventListener('click', (event) => {
+        if (event.target === deleteConfirmModal) deleteConfirmModal.classList.remove('show');
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') deleteConfirmModal.classList.remove('show');
+    });
+
+    // ============================================================
+    // Specifications (edit / add / remove)
+    // ============================================================
+    const specContainer = document.getElementById('spec-container');
+
+    function addSpecRow(name = '', value = '') {
+        const emptyMsg = document.getElementById('no-specs-message');
+        if (emptyMsg) emptyMsg.remove();
+
+        const row = document.createElement('div');
+        row.className = 'spec-row';
+        row.innerHTML = `
+            <input type="hidden" name="spec_ids[]" value="">
+            <input type="text" name="spec_names[]" class="spec-name" list="spec-name-suggestions" maxlength="100" placeholder="e.g., Model">
+            <input type="text" name="spec_values[]" class="spec-value" maxlength="255" placeholder="e.g., SI-2200X">
+            <button type="button" class="btn-quiet danger remove-spec-btn">Remove</button>
+        `;
+        row.querySelector('.spec-name').value = name;
+        row.querySelector('.spec-value').value = value;
+        specContainer.appendChild(row);
+        return row;
+    }
+
+    document.getElementById('add-spec-btn').addEventListener('click', () => {
+        addSpecRow().querySelector('.spec-name').focus();
+    });
+
+    document.getElementById('spec-chips').addEventListener('click', (event) => {
+        const chip = event.target.closest('.chip');
+        if (!chip) return;
+        // Re-use an empty row if there is one, otherwise add a new one
+        const emptyRow = Array.from(specContainer.querySelectorAll('.spec-row')).find(r =>
+            !r.querySelector('.spec-name').value.trim() && !r.querySelector('.spec-value').value.trim());
+        const row = emptyRow || addSpecRow();
+        row.querySelector('.spec-name').value = chip.dataset.spec;
+        row.querySelector('.spec-value').focus();
+    });
+
+    specContainer.addEventListener('click', (event) => {
+        if (event.target.classList.contains('remove-spec-btn')) {
+            event.target.closest('.spec-row').remove();
+            if (!specContainer.querySelector('.spec-row') && !document.getElementById('no-specs-message')) {
+                const p = document.createElement('p');
+                p.id = 'no-specs-message';
+                p.className = 'text-xs text-neutral-400';
+                p.textContent = 'No specifications yet. Add one below.';
+                specContainer.appendChild(p);
+            }
+        }
+    });
+
+    // ============================================================
+    // Colors / sizes: only one mode can be active (None / Colors / Sizes & colors)
+    // ============================================================
+    const modeSwitch = document.getElementById('mode-switch');
+    const panelColors = document.getElementById('panel-colors');
+    const panelSizes = document.getElementById('panel-sizes');
+    const colorsContainer = document.getElementById('general-colors-container');
+    const sizesContainer = document.getElementById('sizes-container');
+    const modeNote = document.getElementById('mode-note');
+    let currentMode = modeSwitch.dataset.initial;
+
+    // What is saved right now, so the page can warn before something is dropped
+    const hadSizes = Array.from(sizesContainer.querySelectorAll('.size-db-id')).some(i => i.value !== 'new');
+    const hadColors = Array.from(colorsContainer.querySelectorAll('.color-db-id')).some(i => i.value !== 'new');
+
+    function colorRowHTML(placeholder) {
+        return `
+            <input type="text" class="color-name" value="" placeholder="${placeholder}">
+            <input type="hidden" class="color-db-id" value="new">
+            <button type="button" class="btn-quiet danger remove-color-btn">Remove</button>
+        `;
+    }
+
+    function addGeneralColor() {
+        const div = document.createElement('div');
+        div.className = 'color-input-group';
+        div.innerHTML = colorRowHTML('e.g., Blue');
+        colorsContainer.appendChild(div);
+        return div;
+    }
+
+    function addSizeColor(sizeGroup) {
+        const div = document.createElement('div');
+        div.className = 'color-input-group';
+        div.innerHTML = colorRowHTML('e.g., Red');
+        sizeGroup.querySelector('.color-list').appendChild(div);
+        return div;
+    }
+
+    function addSize() {
+        const div = document.createElement('div');
+        div.className = 'size-group';
+        div.innerHTML = `
+            <label>Size</label>
+            <input type="text" class="size-value" value="" placeholder="e.g., Small">
+            <input type="hidden" class="size-db-id" value="new">
+            <div class="color-list"></div>
+            <div class="size-actions">
+                <button type="button" class="btn-outline add-color-btn">Add Color</button>
+                <button type="button" class="btn-quiet danger remove-size-btn">Remove Size</button>
+            </div>
+        `;
+        sizesContainer.appendChild(div);
+        addSizeColor(div);
+        return div;
+    }
+
+    function applyMode(mode) {
+        currentMode = mode;
+        modeSwitch.querySelectorAll('.mode-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.mode === mode));
+
+        // Make sure each panel has a starting row before it is shown
+        if (mode === 'colors' && !colorsContainer.querySelector('.color-input-group')) addGeneralColor();
+        if (mode === 'sizes' && !sizesContainer.querySelector('.size-group')) addSize();
+
+        panelColors.classList.toggle('hidden', mode !== 'colors');
+        panelSizes.classList.toggle('hidden', mode !== 'sizes');
+
+        // Say what will be removed on save
+        const dropped = [];
+        if (mode !== 'sizes' && hadSizes) dropped.push('sizes and their colors');
+        if (mode !== 'colors' && hadColors) dropped.push('general colors');
+        modeNote.textContent = dropped.length ? `Saving will remove this product's current ${dropped.join(' and ')}.` : '';
+    }
+
+    modeSwitch.addEventListener('click', (event) => {
+        const btn = event.target.closest('.mode-btn');
+        if (btn) applyMode(btn.dataset.mode);
+    });
+    document.getElementById('add-general-color-btn').addEventListener('click', () => {
+        addGeneralColor().querySelector('input').focus();
+    });
+    document.getElementById('add-size-btn').addEventListener('click', () => {
+        addSize().querySelector('.size-value').focus();
+    });
+
+    // Delegated clicks for rows (existing and newly added)
+    document.addEventListener('click', function (event) {
+        const target = event.target;
+        if (target.classList.contains('remove-size-btn')) {
+            target.closest('.size-group').remove();
+        }
+        if (target.classList.contains('add-color-btn')) {
+            addSizeColor(target.closest('.size-group')).querySelector('input').focus();
+        }
+        if (target.classList.contains('remove-color-btn')) {
+            target.closest('.color-input-group').remove();
+        }
+    });
+
+    applyMode(currentMode);
+
+    // ============================================================
+    // Validation (mirrors the rules the server checks)
+    // ============================================================
+    function clearClientSideErrors() {
+        const errorDiv = document.getElementById('client-side-errors');
+        errorDiv.innerHTML = '';
+        errorDiv.style.display = 'none';
+    }
+
+    function displayClientSideError(message) {
+        const errorDiv = document.getElementById('client-side-errors');
+        errorDiv.style.display = 'block';
+        const p = document.createElement('p');
+        p.textContent = message;          // textContent: size/color names are user typed
+        errorDiv.appendChild(p);
+        errorDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function validateForm(event) {
+        clearClientSideErrors();
+        let isValid = true;
+
+        // Discounted price can't be higher than the price
+        if (priceInput.value && saleInput.value && parseFloat(saleInput.value) > parseFloat(priceInput.value)) {
+            displayClientSideError('Discounted price cannot be higher than the actual price.');
+            isValid = false;
+        }
+
+        // Discount schedule (an end date that was already saved and has expired is allowed to stay)
+        if (!isNaN(parseFloat(saleInput.value))) {
+            const s = parseLocal(startInput), e = parseLocal(endInput);
+            if (s && e && e <= s) {
+                displayClientSideError('The discount must end after it starts.');
+                isValid = false;
+            } else if (e && endInput.value !== original.end && e <= new Date()) {
+                displayClientSideError('The discount end date is already in the past.');
+                isValid = false;
+            }
+        }
+
+        // Media: no rejected files, at most the total, at least one image, and one main image
+        syncMain();
+        if (allCards().some(c => c.querySelector('.slot-error').textContent.trim())) {
+            displayClientSideError('Fix the highlighted media files before saving.');
+            isValid = false;
+        }
+        if (usedCount() > MAX_MEDIA) {
+            displayClientSideError(`A product can have ${MAX_MEDIA} files in total. Delete ${usedCount() - MAX_MEDIA} to continue.`);
+            isValid = false;
+        }
+        if (!allCards().some(isEligibleMain)) {
+            displayClientSideError('A product must have at least one image. A video can\'t be the main file.');
+            isValid = false;
+        }
+
+        // Specifications: a row needs both a name and a value (fully empty rows are ignored)
+        let specsValid = true;
+        specContainer.querySelectorAll('.spec-row').forEach(row => {
+            const name = row.querySelector('.spec-name').value.trim();
+            const value = row.querySelector('.spec-value').value.trim();
+            if ((name && !value) || (!name && value)) specsValid = false;
+        });
+        if (!specsValid) {
+            displayClientSideError('Each specification needs both a name and a value.');
+            isValid = false;
+        }
+
+        // Only the active mode is sent; anything from the other mode is removed on save
+        const sizesData = [];
+        const generalColorsData = [];
+
+        if (currentMode === 'sizes') {
+            let anySize = false;
+            sizesContainer.querySelectorAll('.size-group').forEach(group => {
+                const sizeValue = group.querySelector('.size-value').value.trim();
+                const colorsData = [];
+                group.querySelectorAll('.color-list .color-input-group').forEach(colorGroup => {
+                    const name = colorGroup.querySelector('.color-name').value.trim();
+                    if (name) colorsData.push({ id: colorGroup.querySelector('.color-db-id').value, name: name });
+                });
+
+                if (!sizeValue && !colorsData.length) return;      // fully empty group is ignored
+                anySize = true;
+                if (!sizeValue) {
+                    displayClientSideError('A size has colors but no size name.');
+                    isValid = false;
+                } else if (!colorsData.length) {
+                    displayClientSideError(`Size '${sizeValue}' must have at least one color.`);
+                    isValid = false;
+                } else {
+                    sizesData.push({ id: group.querySelector('.size-db-id').value, value: sizeValue, colors: colorsData });
+                }
+            });
+            if (!anySize) {
+                displayClientSideError('Add at least one size with a color, or switch to "None".');
+                isValid = false;
+            }
+        }
+
+        if (currentMode === 'colors') {
+            colorsContainer.querySelectorAll('.color-input-group').forEach(colorGroup => {
+                const name = colorGroup.querySelector('.color-name').value.trim();
+                if (name) generalColorsData.push({ id: colorGroup.querySelector('.color-db-id').value, name: name });
+            });
+            if (!generalColorsData.length) {
+                displayClientSideError('Add at least one color, or switch to "None".');
+                isValid = false;
+            }
+        }
+
+        if (!isValid) {
+            event.preventDefault();
+            return false;
+        }
+
+        document.getElementById('product-variations-json').value = JSON.stringify({
+            sizes: sizesData,
+            general_colors: generalColorsData
+        });
+        return true;
+    }
+</script>
+{% endblock %}

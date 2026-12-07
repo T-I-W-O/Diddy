@@ -1,0 +1,231 @@
+{% extends 'navbar.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}Order Details — DIDDY{% endblock %}
+
+{% block content %}
+<style>
+    .detail-step-circle {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 1.5px solid #d4d4d4;
+        background-color: #ffffff;
+        color: #9ca3af;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        position: relative;
+        z-index: 10;
+        transition: all 0.25s ease;
+    }
+
+    .detail-step-circle.is-complete {
+        background-color: #111111;
+        border-color: #111111;
+        color: #ffffff;
+    }
+
+    .detail-step-line {
+        height: 2px;
+        flex: 1;
+        background-color: #e5e5e5;
+        transition: background-color 0.25s ease;
+    }
+
+    .detail-step-line.is-complete {
+        background-color: #111111;
+    }
+</style>
+
+<main class="max-w-4xl mx-auto px-5 sm:px-8 pt-10 pb-28 space-y-10">
+
+    <!-- Page Header -->
+    <div class="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-neutral-100">
+        <div>
+            <p class="micro-track text-[10px] uppercase text-neutral-400 mb-1">DIDDY &bull; ORDER TRACKING</p>
+            <h1 class="editorial-serif text-3xl sm:text-4xl font-semibold tracking-[0.06em] text-[#111111]">
+                Order Details
+            </h1>
+        </div>
+        <a href="{% url 'home' %}" class="micro-track text-[10.5px] uppercase text-neutral-600 hover:text-black underline underline-offset-4">
+            &larr; BACK TO STORE
+        </a>
+    </div>
+
+    <!-- Order Status & Progress Card -->
+    <section class="border border-neutral-200 bg-neutral-50/60 rounded-sm p-5 sm:p-8 space-y-8">
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 pb-5 border-b border-neutral-200">
+            <div class="space-y-1.5">
+                <p class="micro-track text-[10.5px] uppercase text-neutral-500">
+                    ORDER <span class="text-[#111111] font-semibold">#{{ shipping.id }}</span>
+                </p>
+                <p class="micro-track text-[10px] uppercase font-semibold {% if orders.first.payment_status == 'Paid' %}text-[#111111]{% else %}text-neutral-500{% endif %}">
+                    PAYMENT STATUS: {{ orders.first.payment_status|upper }}
+                </p>
+            </div>
+
+            <div class="sm:text-right space-y-1">
+                <p class="text-xs font-medium text-[#111111]">
+                    Delivery:
+                    {% if orders.first.status == 'Delivered' %}
+                        <span class="micro-track text-[10.5px] uppercase font-semibold text-[#111111] underline underline-offset-4">DELIVERED</span>
+                    {% elif orders.first.status == 'Inactive' %}
+                        <span class="micro-track text-[10.5px] uppercase font-semibold text-neutral-500 line-through">CANCELLED</span>
+                    {% else %}
+                        <span class="font-semibold">{{ shipping.deliverydate|format_date_range }}</span>
+                    {% endif %}
+                </p>
+                <p class="text-[11px] text-neutral-500">
+                    Transaction: <span class="text-neutral-700 font-medium">{{ orders.first.transaction_id }}</span>
+                </p>
+            </div>
+        </div>
+
+        {% if orders.first.status == 'Inactive' %}
+            <div class="text-center py-8 px-4 border border-dashed border-neutral-300 bg-white rounded-sm">
+                <p class="wide-track text-xs sm:text-sm uppercase font-semibold text-[#111111]">ORDER CANCELLED</p>
+            </div>
+        {% else %}
+            <!-- Progress Bar -->
+            <div class="flex items-center justify-between px-2 sm:px-6">
+                <div class="detail-step-circle is-complete">
+                    <i class="fas fa-check"></i>
+                </div>
+
+                <div class="detail-step-line {% if orders.first.payment_status == 'Paid' %}is-complete{% endif %}"></div>
+
+                <div class="detail-step-circle {% if orders.first.payment_status == 'Paid' %}is-complete{% endif %}">
+                    {% if orders.first.payment_status == 'Paid' %}<i class="fas fa-check"></i>{% endif %}
+                </div>
+
+                <div class="detail-step-line {% if orders.first.payment_status == 'Paid' %}is-complete{% endif %}"></div>
+
+                <div class="detail-step-circle {% if orders.first.payment_status == 'Paid' %}is-complete{% endif %}">
+                    {% if orders.first.payment_status == 'Paid' %}<i class="fas fa-check"></i>{% endif %}
+                </div>
+
+                <div class="detail-step-line {% if orders.first.status == 'Delivered' %}is-complete{% endif %}"></div>
+
+                <div class="detail-step-circle {% if orders.first.status == 'Delivered' %}is-complete{% endif %}">
+                    {% if orders.first.status == 'Delivered' %}<i class="fas fa-check"></i>{% endif %}
+                </div>
+            </div>
+
+            <!-- 4-Step Status Grid -->
+            <div class="grid grid-cols-4 gap-2 sm:gap-4 text-center pt-1">
+                <div class="flex flex-col items-center gap-2 text-[#111111]">
+                    <i class="fas fa-clipboard-list text-base sm:text-xl"></i>
+                    <span class="micro-track text-[9.5px] sm:text-[10.5px] uppercase font-medium">Order Processed</span>
+                </div>
+
+                <div class="flex flex-col items-center gap-2 {% if orders.first.payment_status != 'Paid' %}text-neutral-400{% else %}text-[#111111]{% endif %}">
+                    <i class="fas fa-truck text-base sm:text-xl"></i>
+                    <span class="micro-track text-[9.5px] sm:text-[10.5px] uppercase font-medium">Order Shipped</span>
+                </div>
+
+                <div class="flex flex-col items-center gap-2 {% if orders.first.payment_status != 'Paid' %}text-neutral-400{% else %}text-[#111111]{% endif %}">
+                    <i class="fas fa-route text-base sm:text-xl"></i>
+                    <span class="micro-track text-[9.5px] sm:text-[10.5px] uppercase font-medium">Order En Route</span>
+                </div>
+
+                <div class="flex flex-col items-center gap-2 {% if orders.first.status != 'Delivered' %}text-neutral-400{% else %}text-[#111111]{% endif %}">
+                    <i class="fas fa-home text-base sm:text-xl"></i>
+                    <span class="micro-track text-[9.5px] sm:text-[10.5px] uppercase font-medium">Order Arrival</span>
+                </div>
+            </div>
+        {% endif %}
+    </section>
+
+    <!-- Products in this Order -->
+    <section class="pt-6 border-t border-neutral-100 space-y-5">
+        <h2 class="wide-track text-xs uppercase font-semibold text-[#111111]">PRODUCTS IN THIS ORDER</h2>
+
+        <div class="space-y-4">
+            {% for order in orders %}
+            <div class="flex items-start gap-4 sm:gap-5 border border-neutral-200 bg-white p-4 sm:p-5 rounded-sm">
+                <div class="w-20 h-24 sm:w-28 sm:h-32 bg-neutral-50 rounded-sm overflow-hidden shrink-0">
+                    <img src="{{ order.product.images.first.image.url }}" alt="{{ order.product.name }}" class="w-full h-full object-cover">
+                </div>
+
+                <div class="flex-1 min-w-0 space-y-1.5">
+                    <h3 class="text-sm sm:text-base font-medium text-[#111111] leading-snug">{{ order.product.name }}</h3>
+                    <p class="text-xs text-neutral-600">
+                        Quantity: <span class="font-semibold text-[#111111]">{{ order.quantity }}</span>
+                    </p>
+                    <p class="text-xs text-neutral-600">
+                        Price: <span class="font-semibold text-[#111111]">₦{{ order.total_price }}</span>
+                    </p>
+
+                    {% if order.details.all %}
+                    <div class="pt-2 space-y-1">
+                        {% for detail in order.details.all %}
+                            {% for color in detail.colors.all %}
+                            <p class="micro-track text-[9.5px] uppercase text-neutral-400">Variant</p>
+                            <p class="text-xs text-neutral-700">
+                                &bull; {{ order.quantity }} of {{ color.color_name }}{% if detail.size %} for size {{ detail.size.size }}{% endif %}
+                            </p>
+                            {% endfor %}
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- Pickup or Shipping Address -->
+    <section class="pt-6 border-t border-neutral-100 space-y-4">
+        {% if shipping.mode == "Pickup" %}
+            <h2 class="wide-track text-xs uppercase font-semibold text-[#111111]">PICKUP DETAILS</h2>
+            <div class="border border-neutral-200 bg-white p-5 rounded-sm space-y-1.5 text-xs sm:text-sm text-neutral-700">
+                <p class="font-medium text-[#111111]">{{ shipping.email }}</p>
+                <p>42, Ishola Bello Street, Akiode Ojodu Berger Adj, Omole Phase 1</p>
+                <p class="text-neutral-600 pt-1">Phone: <span class="text-[#111111] font-medium">{{ shipping.whatsapp_number }}</span></p>
+            </div>
+        {% else %}
+            <h2 class="wide-track text-xs uppercase font-semibold text-[#111111]">SHIPPING ADDRESS</h2>
+            <div class="border border-neutral-200 bg-white p-5 rounded-sm space-y-1.5 text-xs sm:text-sm text-neutral-700">
+                <p class="font-medium text-[#111111]">{{ shipping.email }}</p>
+                <p>{{ shipping.address }}</p>
+                <p>{{ shipping.town }}, {{ shipping.state }}, {{ shipping.country }}</p>
+                <p class="text-neutral-600">LGA: {{ shipping.local_government }}</p>
+                <p class="text-neutral-600 pt-1">Phone: <span class="text-[#111111] font-medium">{{ shipping.whatsapp_number }}</span></p>
+            </div>
+        {% endif %}
+    </section>
+
+    <!-- Order Summary -->
+    <section class="pt-6 border-t border-neutral-100 space-y-4">
+        <h2 class="wide-track text-xs uppercase font-semibold text-[#111111]">ORDER SUMMARY</h2>
+        <div class="border border-neutral-200 bg-neutral-50/60 p-5 sm:p-6 rounded-sm space-y-3 text-xs sm:text-sm">
+            <div class="flex items-center justify-between text-neutral-600">
+                <span class="micro-track text-[10px] uppercase">Subtotal</span>
+                <span class="font-medium text-[#111111]">₦{{ subtotal }}</span>
+            </div>
+
+            {% if coupon %}
+            <div class="flex items-center justify-between text-neutral-700">
+                <span class="micro-track text-[10px] uppercase">Coupon ({{ coupon.code }})</span>
+                <span class="font-semibold text-[#111111]">
+                    {% if coupon.is_percent %}
+                        -{{ coupon.amount }}%
+                    {% else %}
+                        -₦{{ discount }}
+                    {% endif %}
+                </span>
+            </div>
+            {% endif %}
+
+            <div class="flex items-center justify-between pt-3 border-t border-neutral-200 text-sm sm:text-base font-semibold text-[#111111]">
+                <span class="wide-track text-xs uppercase">Grand Total</span>
+                <span>₦{{ grand_total }}</span>
+            </div>
+        </div>
+    </section>
+
+</main>
+{% endblock %}

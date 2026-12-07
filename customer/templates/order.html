@@ -1,0 +1,499 @@
+{% extends 'admin_home.html' %}
+{% load custom_filters %}
+
+{% block title %}Orders — Admin{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    .field {
+        width: 100%;
+        border: 1px solid #e5e5e5;
+        background-color: #ffffff;
+        color: #111111;
+        font-size: 13px;
+        padding: 11px 14px;
+        border-radius: 2px;
+        outline: none;
+        transition: border-color 0.2s ease;
+    }
+    .field:focus { border-color: #111111; }
+    .field::placeholder { color: #9ca3af; }
+
+    /* Filter buttons (the script toggles the "active" class) */
+    .filter-btn {
+        border: 1px solid #e5e5e5;
+        background-color: #ffffff;
+        color: #525252;
+        padding: 9px 14px;
+        border-radius: 2px;
+        font-family: 'Archivo', 'Inter', sans-serif;
+        font-size: 10px;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .filter-btn:hover { border-color: #111111; color: #111111; }
+    .filter-btn.active { background-color: #111111; border-color: #111111; color: #ffffff; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-14">
+
+    <!-- Page header -->
+    <div class="pb-5 border-b border-neutral-100">
+        <p class="micro-track text-[10px] uppercase text-neutral-400 mb-1">ADMIN &bull; ORDERS</p>
+        <h1 class="editorial-serif text-3xl sm:text-4xl font-semibold tracking-[0.06em] text-[#111111]">Order Overview</h1>
+    </div>
+
+    <!-- Summary cards (click to filter the table) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <button type="button" id="totalOrdersCard"
+                class="text-left border border-neutral-200 bg-white rounded-sm p-6 space-y-3 hover:border-[#111111] transition-colors cursor-pointer">
+            <p class="micro-track text-[10px] uppercase text-neutral-500">Total Orders</p>
+            <p class="editorial-serif text-4xl font-semibold text-[#111111] leading-none">{{ total_orders }}</p>
+            <p class="micro-track text-[9.5px] uppercase text-neutral-400">View all &rarr;</p>
+        </button>
+
+        <button type="button" id="InactiveCard"
+                class="text-left border border-neutral-200 bg-white rounded-sm p-6 space-y-3 hover:border-[#111111] transition-colors cursor-pointer">
+            <p class="micro-track text-[10px] uppercase text-neutral-500">Inactive Orders</p>
+            <p class="editorial-serif text-4xl font-semibold text-[#111111] leading-none">{{ inactive_orders }}</p>
+            <p class="micro-track text-[9.5px] uppercase text-neutral-400">View inactive &rarr;</p>
+        </button>
+
+        <button type="button" id="OngoingCard"
+                class="text-left border border-neutral-200 bg-white rounded-sm p-6 space-y-3 hover:border-[#111111] transition-colors cursor-pointer">
+            <p class="micro-track text-[10px] uppercase text-neutral-500">Ongoing Orders</p>
+            <p class="editorial-serif text-4xl font-semibold text-[#111111] leading-none">{{ ongoing_orders }}</p>
+            <p class="micro-track text-[9.5px] uppercase text-neutral-400">View ongoing &rarr;</p>
+        </button>
+
+        <button type="button" id="DeliveryCard"
+                class="text-left border border-neutral-200 bg-white rounded-sm p-6 space-y-3 hover:border-[#111111] transition-colors cursor-pointer">
+            <p class="micro-track text-[10px] uppercase text-neutral-500">Delivered Orders</p>
+            <p class="editorial-serif text-4xl font-semibold text-[#111111] leading-none">{{ delivered_orders }}</p>
+            <p class="micro-track text-[9.5px] uppercase text-neutral-400">View delivered &rarr;</p>
+        </button>
+    </section>
+
+    <!-- Order list -->
+    <section id="orderListSection" class="space-y-5">
+        <h2 class="wide-track text-xs uppercase font-semibold text-[#111111]">ORDER INVENTORY</h2>
+
+        <div class="border border-neutral-200 bg-white rounded-sm p-5 sm:p-8 space-y-6">
+
+            <div class="space-y-4">
+                <input type="text" id="orderSearch" placeholder="Search transaction ID or customer..." class="field">
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" class="filter-btn active" data-filter="all">All Orders</button>
+                    <button type="button" class="filter-btn" data-filter="inactive">Inactive</button>
+                    <button type="button" class="filter-btn" data-filter="ongoing">Ongoing</button>
+                    <button type="button" class="filter-btn" data-filter="delivered">Delivered</button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full min-w-[700px] text-left border-collapse">
+                    <thead>
+                        <tr>
+                            <th class="py-3 pr-4 micro-track text-[10px] uppercase font-medium text-neutral-500 border-b border-neutral-200 whitespace-nowrap">Order Id</th>
+                            <th class="py-3 px-4 micro-track text-[10px] uppercase font-medium text-neutral-500 border-b border-neutral-200 whitespace-nowrap">Products</th>
+                            <th class="py-3 px-4 micro-track text-[10px] uppercase font-medium text-neutral-500 border-b border-neutral-200 whitespace-nowrap">Price</th>
+                            <th class="py-3 px-4 micro-track text-[10px] uppercase font-medium text-neutral-500 border-b border-neutral-200 whitespace-nowrap">Quantity</th>
+                            <th class="py-3 px-4 micro-track text-[10px] uppercase font-medium text-neutral-500 border-b border-neutral-200 whitespace-nowrap">Customer</th>
+                            <th class="py-3 px-4 micro-track text-[10px] uppercase font-medium text-neutral-500 border-b border-neutral-200 whitespace-nowrap">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="orderTableBody"></tbody>
+                </table>
+            </div>
+
+            <p id="orderMessage" class="hidden text-center text-xs text-neutral-500 py-6"></p>
+
+            <div class="text-center">
+                <button id="seeMoreBtn" type="button"
+                        class="hidden border border-[#111111] text-[#111111] px-6 py-3 text-[10px] wide-track uppercase hover:bg-[#111111] hover:text-white transition-colors rounded-sm cursor-pointer">
+                    See More
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Recent updates -->
+    <section class="space-y-5">
+        <div class="flex items-center justify-between gap-4">
+            <h2 class="wide-track text-xs uppercase font-semibold text-[#111111]">RECENT UPDATES</h2>
+            <a href="{% url 'admin_notice' %}"
+               class="micro-track text-[10px] uppercase font-semibold text-[#111111] border border-[#111111] px-3 py-1.5 rounded-sm hover:bg-[#111111] hover:text-white transition-colors">
+                View All
+            </a>
+        </div>
+
+        <div class="border border-neutral-200 bg-white rounded-sm px-5 sm:px-8">
+            <ul>
+                {% for notice in admin_notices|only_order_updates %}
+                <li class="flex items-start gap-4 py-5 border-b border-neutral-100 last:border-b-0">
+                    {% if notice.from_customer and notice.from_customer.image %}
+                    <img src="{{ notice.from_customer.image.url }}" alt="Customer"
+                         class="w-9 h-9 rounded-full object-cover border border-neutral-200 bg-neutral-100 shrink-0">
+                    {% elif notice.from_guest_customer %}
+                    <span class="w-9 h-9 rounded-full border border-neutral-200 bg-neutral-50 flex items-center justify-center shrink-0 text-[#111111]">
+                        <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                            <circle cx="10" cy="6.25" r="3.5" stroke="currentColor" stroke-width="1.35"/>
+                            <path d="M3.25 17.5C3.25 14.1 6.27 11.75 10 11.75C13.73 11.75 16.75 14.1 16.75 17.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="square"/>
+                        </svg>
+                    </span>
+                    {% else %}
+                    <span class="w-9 h-9 rounded-full border border-neutral-200 bg-neutral-50 flex items-center justify-center shrink-0 text-[#111111]">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
+                            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+                        </svg>
+                    </span>
+                    {% endif %}
+
+                    <div class="min-w-0">
+                        <a href="{% if notice.url %}{{ notice.url }}{% else %}#{% endif %}"
+                           data-notice-id="{{ notice.id }}"
+                           onclick="markAsReadAndRedirect(event, this)"
+                           class="block hover:opacity-60 transition-opacity">
+                            <p class="text-xs sm:text-[13px] font-medium text-neutral-800 leading-relaxed break-words">{{ notice.notice|safe }}</p>
+                            <p class="micro-track text-[9.5px] uppercase text-neutral-400 mt-1.5">{{ notice.created_at|timesince }} ago</p>
+                        </a>
+                    </div>
+                </li>
+                {% empty %}
+                <li class="py-8 text-center text-xs text-neutral-400">No order updates.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </section>
+
+    <!-- Charts -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="border border-neutral-200 bg-white rounded-sm p-6 sm:p-8">
+            <h2 class="wide-track text-xs uppercase font-semibold text-[#111111] mb-1">MOST ORDERED PRODUCTS</h2>
+            <p class="micro-track text-[9.5px] uppercase text-neutral-400 mb-6">Top 5</p>
+            <div id="pieWrap" class="relative h-72">
+                <canvas id="orderStatusPieChart"></canvas>
+            </div>
+            <p id="pieEmpty" class="hidden text-center text-xs text-neutral-400 py-16">No data yet.</p>
+        </div>
+
+        <div class="border border-neutral-200 bg-white rounded-sm p-6 sm:p-8">
+            <h2 class="wide-track text-xs uppercase font-semibold text-[#111111] mb-1">MOST ORDERED CATEGORIES</h2>
+            <p class="micro-track text-[9.5px] uppercase text-neutral-400 mb-6">Top 5, by number of orders</p>
+            <div id="barWrap" class="relative h-72">
+                <canvas id="topordersBarChart"></canvas>
+            </div>
+            <p id="barEmpty" class="hidden text-center text-xs text-neutral-400 py-16">No data yet.</p>
+        </div>
+    </section>
+</div>
+
+<!-- Pass shipping order data from Django -->
+<script id="orderData" type="application/json">
+    {{ shipping_order_data|safe }}
+</script>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // ------------------------------------------------------------
+    // Order table
+    // ------------------------------------------------------------
+    const allorders = JSON.parse(document.getElementById('orderData').textContent);
+
+    const orderTableBody = document.getElementById('orderTableBody');
+    const orderSearchInput = document.getElementById('orderSearch');
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    const seeMoreBtn = document.getElementById('seeMoreBtn');
+    const orderMessage = document.getElementById('orderMessage');
+    const orderListSection = document.getElementById('orderListSection');
+
+    const InactiveCard = document.getElementById('InactiveCard');
+    const OngoingCard = document.getElementById('OngoingCard');
+    const DeliveryCard = document.getElementById('DeliveryCard');
+    const totalOrdersCard = document.getElementById('totalOrdersCard');
+
+    let displayedorders = [];
+    let currentPage = 1;
+    const ordersPerPage = 10;
+    let currentFilter = 'all';
+
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str == null ? '' : str;
+        return div.innerHTML;
+    }
+
+    function formatCurrency(amount) {
+        return `₦${parseFloat(amount).toFixed(2)}`;
+    }
+
+    // Monochrome status ladder: Inactive is quiet, Ongoing is outlined in black, Delivered is solid black
+    function statusBadge(status) {
+        let classes = 'border-neutral-300 text-neutral-600';
+        if (status === 'Ongoing') classes = 'border-[#111111] text-[#111111]';
+        else if (status === 'Delivered') classes = 'border-[#111111] bg-[#111111] text-white';
+        return `<span class="inline-block border ${classes} micro-track text-[9px] uppercase font-semibold px-2.5 py-1 rounded-sm">${escapeHtml(status)}</span>`;
+    }
+
+    function setActiveFilterButton(filterType) {
+        filterButtons.forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.filter === filterType);
+        });
+    }
+
+    function displayOrders(orders) {
+        orderTableBody.innerHTML = '';
+        orderMessage.classList.add('hidden');
+
+        const end = currentPage * ordersPerPage;
+        const ordersToRender = orders.slice(0, end);
+
+        if (ordersToRender.length === 0) {
+            orderMessage.textContent = 'No shipping orders found.';
+            orderMessage.classList.remove('hidden');
+            seeMoreBtn.classList.add('hidden');
+            return;
+        }
+
+        const cell = 'py-4 px-4 text-xs sm:text-[13px] text-neutral-700 border-b border-neutral-100 whitespace-nowrap';
+
+        ordersToRender.forEach(o => {
+            const row = document.createElement('tr');
+            row.dataset.orderId = o.id;
+            row.className = 'order-row cursor-pointer hover:bg-neutral-50 transition-colors';
+            row.innerHTML = `
+                <td class="${cell} pl-0 pr-4 font-medium text-[#111111]">${escapeHtml(o.transaction_id)}</td>
+                <td class="${cell}">${escapeHtml(o.products_count)}</td>
+                <td class="${cell} font-medium text-[#111111]">${formatCurrency(o.total_price)}</td>
+                <td class="${cell}">${escapeHtml(o.total_quantity)}</td>
+                <td class="${cell}">${escapeHtml(o.customer_name)}</td>
+                <td class="${cell}">${statusBadge(o.status)}</td>
+            `;
+            orderTableBody.appendChild(row);
+        });
+
+        if (end < orders.length) {
+            seeMoreBtn.classList.remove('hidden');
+        } else {
+            seeMoreBtn.classList.add('hidden');
+        }
+    }
+
+    // One listener for every row (rows are re-created on each filter/search)
+    orderTableBody.addEventListener('click', (event) => {
+        const row = event.target.closest('tr.order-row');
+        if (!row) return;
+        window.location.href = `/edit_order/${row.dataset.orderId}/`;
+    });
+
+    function applyFiltersAndSearch() {
+        const searchTerm = orderSearchInput.value.toLowerCase().trim();
+        let filtered = allorders;
+
+        if (currentFilter !== 'all') {
+            filtered = filtered.filter(o => o.status.toLowerCase() === currentFilter);
+        }
+
+        if (searchTerm) {
+            filtered = filtered.filter(o =>
+                o.transaction_id.toLowerCase().includes(searchTerm) ||
+                o.customer_name.toLowerCase().includes(searchTerm)
+            );
+        }
+
+        displayedorders = filtered;
+        currentPage = 1;
+        displayOrders(displayedorders);
+    }
+
+    orderSearchInput.addEventListener('input', applyFiltersAndSearch);
+
+    filterButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            orderSearchInput.value = '';
+            currentFilter = button.dataset.filter;
+            setActiveFilterButton(currentFilter);
+            applyFiltersAndSearch();
+        });
+    });
+
+    seeMoreBtn.addEventListener('click', () => {
+        currentPage++;
+        displayOrders(displayedorders);
+    });
+
+    function jumpToFilter(filter) {
+        orderSearchInput.value = '';
+        currentFilter = filter;
+        setActiveFilterButton(filter);
+        applyFiltersAndSearch();
+        orderListSection.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    InactiveCard.addEventListener('click', () => jumpToFilter('inactive'));
+    OngoingCard.addEventListener('click', () => jumpToFilter('ongoing'));
+    DeliveryCard.addEventListener('click', () => jumpToFilter('delivered'));
+    totalOrdersCard.addEventListener('click', () => jumpToFilter('all'));
+
+    applyFiltersAndSearch();
+</script>
+
+<script>
+    // ------------------------------------------------------------
+    // Charts (greyscale to match the monochrome theme)
+    // ------------------------------------------------------------
+    const pieLabels = {{ pie_labels|safe }};
+    const pieData = {{ pie_data|safe }};
+    const barLabels = {{ bar_labels|safe }};
+    const barData = {{ bar_data|safe }};
+
+    Chart.defaults.font.family = "'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif";
+    Chart.defaults.font.size = 11;
+    Chart.defaults.color = '#525252';
+
+    // Five distinguishable greys, darkest to lightest
+    const greyShades = ['#111111', '#404040', '#737373', '#a3a3a3', '#d4d4d4'];
+
+    function showEmpty(wrapId, emptyId) {
+        document.getElementById(wrapId).classList.add('hidden');
+        document.getElementById(emptyId).classList.remove('hidden');
+    }
+
+    // Most Ordered Products
+    if (!pieLabels.length) {
+        showEmpty('pieWrap', 'pieEmpty');
+    } else {
+        new Chart(document.getElementById('orderStatusPieChart'), {
+            type: 'doughnut',
+            data: {
+                labels: pieLabels,
+                datasets: [{
+                    data: pieData,
+                    backgroundColor: greyShades,
+                    borderColor: '#ffffff',
+                    borderWidth: 2,
+                    hoverOffset: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '62%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { usePointStyle: true, pointStyle: 'rect', boxWidth: 8, padding: 16 }
+                    },
+                    tooltip: {
+                        backgroundColor: '#111111',
+                        padding: 10,
+                        cornerRadius: 2
+                    }
+                }
+            }
+        });
+    }
+
+    // Most Ordered Categories
+    if (!barLabels.length) {
+        showEmpty('barWrap', 'barEmpty');
+    } else {
+        new Chart(document.getElementById('topordersBarChart'), {
+            type: 'bar',
+            data: {
+                labels: barLabels,
+                datasets: [{
+                    label: 'Number of Orders',
+                    data: barData,
+                    backgroundColor: '#111111',
+                    hoverBackgroundColor: '#404040',
+                    borderWidth: 0,
+                    borderRadius: 0,
+                    maxBarThickness: 36
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#111111',
+                        padding: 10,
+                        cornerRadius: 2
+                    }
+                },
+                scales: {
+                    x: { grid: { display: false }, border: { color: '#e5e5e5' } },
+                    y: {
+                        beginAtZero: true,
+                        ticks: { precision: 0 },
+                        grid: { color: '#f0f0f0' },
+                        border: { display: false }
+                    }
+                }
+            }
+        });
+    }
+</script>
+
+<script>
+    // ------------------------------------------------------------
+    // Mark a notice as read, then follow its link
+    // ------------------------------------------------------------
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    const csrftoken = getCookie('csrftoken');
+
+    function markAsReadAndRedirect(event, linkElement) {
+        event.preventDefault();
+
+        const noticeId = linkElement.getAttribute('data-notice-id');
+        const targetUrl = linkElement.getAttribute('href');
+
+        if (noticeId && targetUrl) {
+            const readUrl = `{% url 'mark_notice_read' notice_id=0 %}`.replace('0', noticeId);
+
+            fetch(readUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrftoken
+                },
+                body: JSON.stringify({})
+            })
+            .then(response => {
+                if (!response.ok) console.error('Failed to mark notice as read:', response.statusText);
+                window.location.href = targetUrl;   // go there either way
+            })
+            .catch(error => {
+                console.error('Network error while marking notice as read:', error);
+                window.location.href = targetUrl;
+            });
+        } else {
+            console.log('No valid URL to redirect to.');
+        }
+    }
+</script>
+{% endblock %}

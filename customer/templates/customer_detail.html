@@ -1,0 +1,164 @@
+{% extends 'admin_home.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}Customer Profile — Admin{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Sharp:opsz,wght,FILL,GRAD@48,400,0,0" />
+{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-10">
+
+    <!-- Page Header -->
+    <div class="pb-5 border-b border-neutral-100">
+        <p class="micro-track text-[10px] uppercase text-neutral-400 mb-1">ADMIN &bull; CUSTOMER PROFILE</p>
+        <h1 class="editorial-serif text-3xl sm:text-4xl font-semibold tracking-[0.06em] text-[#111111]">
+            Customer Profile
+        </h1>
+    </div>
+
+    <!-- Profile Summary Card -->
+    <section class="border border-neutral-200 bg-white rounded-sm p-6 sm:p-8">
+        <div class="flex flex-col sm:flex-row items-center sm:items-start gap-6 sm:gap-8">
+
+            <!-- Profile Avatar -->
+            <div class="shrink-0">
+                <img src="{% if person.image %}{{ person.image.url }}{% else %}https://placehold.co/160x160/f5f5f5/111111?text=User{% endif %}"
+                     alt="Customer Profile Picture"
+                     class="w-28 h-28 sm:w-32 sm:h-32 rounded-full object-cover border border-neutral-200 bg-neutral-100">
+            </div>
+
+            <!-- Profile Details -->
+            <div class="flex-1 text-center sm:text-left space-y-4 min-w-0">
+                <div class="space-y-1.5">
+                    <h2 class="editorial-serif text-2xl sm:text-3xl font-semibold text-[#111111] tracking-[0.03em]">
+                        {% if person.first_name %}{{ person.first_name }} {% endif %}{{ person.last_name|default:"Guest" }}
+                    </h2>
+                    <p class="micro-track text-[10px] uppercase text-neutral-400">
+                        {% if type == "Customer" %}
+                            @{{ person.username }}
+                        {% else %}
+                            #{{ person.session_key }}
+                        {% endif %}
+                    </p>
+                </div>
+
+                <!-- Membership Badge -->
+                <div>
+                    {% if type == 'Customer' %}
+                    <span class="inline-flex items-center gap-1.5 border border-[#111111] bg-[#111111] text-white micro-track text-[9.5px] uppercase font-semibold px-3 py-1 rounded-sm">
+                        <span class="material-symbols-sharp text-[14px] leading-none">check</span>
+                        <span>Registered User</span>
+                    </span>
+                    {% elif type == 'Guest' %}
+                    <span class="inline-flex items-center gap-1.5 border border-neutral-300 bg-white text-neutral-700 micro-track text-[9.5px] uppercase font-semibold px-3 py-1 rounded-sm">
+                        <span class="material-symbols-sharp text-[14px] leading-none">person</span>
+                        <span>Unregistered User</span>
+                    </span>
+                    {% endif %}
+                </div>
+
+                <!-- Contact Info -->
+                <div class="pt-4 border-t border-neutral-100 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-[13px]">
+                    <div class="flex items-start justify-center sm:justify-start gap-2.5 min-w-0">
+                        <span class="material-symbols-sharp text-[18px] text-neutral-500 shrink-0 mt-0.5">mail</span>
+                        <div class="min-w-0 text-left">
+                            <p class="micro-track text-[9.5px] uppercase text-neutral-400">Email</p>
+                            <p class="font-medium text-[#111111] break-all">
+                                {{ person.email|default:"—" }}
+                                {% if type == 'Guest' and person.email %}
+                                <span class="block text-[11px] font-normal text-neutral-400">(Based on last order)</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-start justify-center sm:justify-start gap-2.5 min-w-0">
+                        <span class="material-symbols-sharp text-[18px] text-neutral-500 shrink-0 mt-0.5">call</span>
+                        <div class="min-w-0 text-left">
+                            <p class="micro-track text-[9.5px] uppercase text-neutral-400">Phone</p>
+                            <p class="font-medium text-[#111111]">
+                                {{ person.number|default:"—" }}
+                                {% if type == 'Guest' and person.number %}
+                                <span class="block text-[11px] font-normal text-neutral-400">(Based on last order)</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Order History -->
+    <section class="border border-neutral-200 bg-white rounded-sm p-5 sm:p-8 space-y-5">
+        <h2 class="wide-track text-xs uppercase font-semibold text-[#111111] pb-3 border-b border-neutral-100">
+            ORDER HISTORY
+        </h2>
+
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[660px] text-left border-collapse">
+                <thead>
+                    <tr>
+                        <th class="py-3 pr-4 micro-track text-[10px] uppercase font-medium text-neutral-500 border-b border-neutral-200 whitespace-nowrap">Transaction ID</th>
+                        <th class="py-3 px-4 micro-track text-[10px] uppercase font-medium text-neutral-500 border-b border-neutral-200 whitespace-nowrap">Item Count</th>
+                        <th class="py-3 px-4 micro-track text-[10px] uppercase font-medium text-neutral-500 border-b border-neutral-200 whitespace-nowrap">Total Amount</th>
+                        <th class="py-3 px-4 micro-track text-[10px] uppercase font-medium text-neutral-500 border-b border-neutral-200 whitespace-nowrap">Quantity</th>
+                        <th class="py-3 px-4 micro-track text-[10px] uppercase font-medium text-neutral-500 border-b border-neutral-200 whitespace-nowrap">Order Date</th>
+                        <th class="py-3 pl-4 micro-track text-[10px] uppercase font-medium text-neutral-500 border-b border-neutral-200 whitespace-nowrap">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s_order in shipping_orders %}
+                    <tr onclick="window.location.href='{% url 'edit_order' s_order.id %}'"
+                        class="cursor-pointer hover:bg-neutral-50 transition-colors">
+                        <td class="py-4 pr-4 text-xs sm:text-[13px] font-semibold text-[#111111] border-b border-neutral-100 whitespace-nowrap">
+                            <a href="{% url 'edit_order' s_order.id %}" class="hover:underline underline-offset-4">
+                                {{ s_order.transaction_id }}
+                            </a>
+                        </td>
+                        <td class="py-4 px-4 text-xs sm:text-[13px] text-neutral-700 border-b border-neutral-100 whitespace-nowrap">
+                            {{ s_order.item_count }} Product{{ s_order.item_count|pluralize }}
+                        </td>
+                        <td class="py-4 px-4 text-xs sm:text-[13px] font-medium text-[#111111] border-b border-neutral-100 whitespace-nowrap">
+                            ₦{{ s_order.total_amount|floatformat:2 }}
+                        </td>
+                        <td class="py-4 px-4 text-xs sm:text-[13px] text-neutral-700 border-b border-neutral-100 whitespace-nowrap">
+                            {{ s_order.total_quantity }}
+                        </td>
+                        <td class="py-4 px-4 text-xs sm:text-[13px] text-neutral-700 border-b border-neutral-100 whitespace-nowrap">
+                            {{ s_order.order_date|date:"Y-m-d" }}
+                        </td>
+                        <td class="py-4 pl-4 border-b border-neutral-100 whitespace-nowrap">
+                            {% with st=s_order.status|lower %}
+                            <span class="inline-block border micro-track text-[9px] uppercase font-semibold px-2.5 py-1 rounded-sm
+                                {% if st == 'delivered' %}
+                                    border-[#111111] bg-[#111111] text-white
+                                {% elif st == 'ongoing' or st == 'shipped' %}
+                                    border-[#111111] bg-white text-[#111111]
+                                {% else %}
+                                    border-neutral-300 bg-neutral-100 text-neutral-500
+                                {% endif %}">
+                                {{ s_order.status }}
+                            </span>
+                            {% endwith %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="py-8 text-center text-xs text-neutral-400">
+                            No shipping orders found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</div>
+{% endblock %}

@@ -1,0 +1,220 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Admin — {{ store_info.store_name|default:"DIDDY" }}{% endblock %}</title>
+<link rel="icon" type="image/jpeg" href="{% static 'images/logo.jpg' %}?v=2">
+<link rel="apple-touch-icon" href="{% static 'images/logo.jpg' %}?v=2">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.1/css/all.min.css" />
+
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+            background-color: #FFFFFF;
+            color: #111111;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+        .editorial-serif { font-family: 'Cormorant Garamond', Georgia, serif; }
+        .wide-track { font-family: 'Archivo', 'Inter', sans-serif; letter-spacing: 0.14em; }
+        .micro-track { font-family: 'Archivo', 'Inter', sans-serif; letter-spacing: 0.11em; }
+        .drawer-backdrop { transition: opacity 0.3s ease; }
+        .drawer-panel-left, .drawer-panel-right { transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1); }
+
+        /* Toast countdown bar */
+        @keyframes toastProgress {
+            from { transform: scaleX(1); }
+            to   { transform: scaleX(0); }
+        }
+
+        /* ------------------------------------------------------------
+           Legacy compatibility (temporary).
+           Older admin pages still use variables/classes from the old
+           navbar. They are mapped to monochrome so those pages stay
+           readable until each one is restyled. Delete this block later.
+           ------------------------------------------------------------ */
+        :root {
+            --clr-primary: #111111;
+            --clr-danger: #b91c1c;
+            --clr-success: #111111;
+            --clr-white: #ffffff;
+            --clr-info-dark: #737373;
+            --clr-info-light: #e5e5e5;
+            --clr-dark: #111111;
+            --clr-warnig: #525252;
+            --clr-light: rgba(17, 17, 17, 0.06);
+            --clr-primary-variant: #404040;
+            --clr-dark-variant: #525252;
+            --clr-color-background: #fafafa;
+            --card-border-radius: 2px;
+            --border-radius-1: 2px;
+            --border-radius-2: 2px;
+            --border-radius-3: 2px;
+            --card-padding: 1.5rem;
+            --padding-1: 1.2rem;
+            --box-shadow: none;
+        }
+        main .text-muted { color: #737373; }
+        main .primary { color: #111111; }
+        main .success { color: #111111; }
+        main .danger { color: #b91c1c; }
+        main .warning { color: #525252; }
+        main h1 { font-size: 1.9rem; font-weight: 600; line-height: 1.2; }
+        main h2 { font-size: 1.35rem; font-weight: 600; line-height: 1.3; }
+        main h3 { font-size: 1.05rem; font-weight: 500; }
+        main a { color: inherit; }
+        main ul { list-style: revert; }
+    </style>
+
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-white text-[#111111] selection:bg-[#111111] selection:text-white">
+
+    <!-- Sticky Minimalist Navbar -->
+    <nav class="sticky top-0 z-30 bg-white/95 backdrop-blur-md w-full px-5 sm:px-8 pt-5 pb-4 border-b border-neutral-100" id="main-navbar">
+        <div class="max-w-6xl mx-auto flex items-center justify-between">
+
+            <!-- Left: Menu -->
+            <div class="flex-1 flex items-center">
+                <button onclick="toggleMenuDrawer(true)" aria-label="Open Admin Menu" class="p-2 -ml-2 hover:opacity-50 transition-opacity focus:outline-none">
+                    <svg width="20" height="14" viewBox="0 0 20 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <line x1="1" y1="3.5" x2="19" y2="3.5" stroke="#111111" stroke-width="1.35" stroke-linecap="square"/>
+                        <line x1="1" y1="10.5" x2="19" y2="10.5" stroke="#111111" stroke-width="1.35" stroke-linecap="square"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Center Logo -->
+            <div class="shrink-0 flex justify-center items-center">
+                <a href="{% url 'shop' %}" aria-label="Admin Dashboard" class="flex flex-col items-center group focus:outline-none">
+                    <div class="flex items-center space-x-2.5">
+                        <svg class="w-5 h-5 sm:w-6 sm:h-6 text-[#111111]" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <rect x="1.5" y="1.5" width="25" height="25" stroke="#111111" stroke-width="1.2"/>
+                            <path d="M9.5 7.5H14C17.866 7.5 20.5 10.134 20.5 14C20.5 17.866 17.866 20.5 14 20.5H9.5V7.5Z" stroke="#111111" stroke-width="1.25"/>
+                            <line x1="12.5" y1="7.5" x2="12.5" y2="20.5" stroke="#111111" stroke-width="1"/>
+                        </svg>
+                        <span class="editorial-serif text-[23px] sm:text-[26px] font-semibold tracking-[0.22em] text-[#111111] leading-none">
+                            {{ store_info.store_name|default:"DIDDY"|upper }}
+                        </span>
+                    </div>
+                    <span class="micro-track text-[7.5px] sm:text-[8px] uppercase text-neutral-400 mt-1 tracking-[0.28em]">
+                        ADMIN
+                    </span>
+                </a>
+            </div>
+
+            <!-- Right: Store box + Profile -->
+            <div class="flex-1 flex items-center justify-end space-x-1 sm:space-x-5">
+                <!-- Takes the admin to the customer side -->
+                <a href="{% url 'home' %}" aria-label="Go to the store"
+                   class="micro-track text-[9px] sm:text-[10px] uppercase font-semibold text-[#111111] border border-[#111111] px-2.5 py-1.5 rounded-sm hover:bg-[#111111] hover:text-white transition-colors">
+                    Store
+                </a>
+
+                <!-- Profile Icon Links Directly to Profile URL -->
+                <a href="{% url 'profile' %}" aria-label="Account" class="p-2 -mr-2 hover:opacity-50 transition-opacity">
+                    <svg width="19" height="19" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="10" cy="6.25" r="3.5" stroke="#111111" stroke-width="1.35"/>
+                        <path d="M3.25 17.5C3.25 14.1 6.27 11.75 10 11.75C13.73 11.75 16.75 14.1 16.75 17.5" stroke="#111111" stroke-width="1.35" stroke-linecap="square"/>
+                    </svg>
+                </a>
+            </div>
+        </div>
+    </nav>
+
+
+{% include 'toast.html' with toast_timeout=15000 show_messages=True %}
+
+    <!-- Page Content Injected Here -->
+    <main class="max-w-6xl mx-auto px-5 sm:px-8 pt-8 pb-28">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Left Menu Drawer (hidden until the hamburger is pressed) -->
+    <div id="menu-drawer-backdrop" onclick="toggleMenuDrawer(false)" class="hidden fixed inset-0 bg-black/25 z-40 drawer-backdrop"></div>
+    <aside id="menu-drawer" class="fixed top-0 left-0 h-full w-[82%] max-w-[340px] bg-white z-50 transform -translate-x-full drawer-panel-left flex flex-col justify-between p-7">
+        <div>
+            <div class="flex items-center justify-between pb-7 border-b border-neutral-100">
+                <span class="editorial-serif text-lg font-semibold tracking-[0.2em]">{{ store_info.store_name|default:"DIDDY"|upper }}</span>
+                <button onclick="toggleMenuDrawer(false)" class="p-1 text-[11px] wide-track uppercase text-neutral-500 hover:text-black">CLOSE</button>
+            </div>
+            <ul class="mt-8 space-y-6">
+                <li>
+                    <a href="{% url 'shop' %}" class="wide-track text-[12.5px] uppercase hover:opacity-50 {% if request.resolver_match.url_name == 'shop' %}font-semibold underline underline-offset-[6px]{% endif %}">DASHBOARD</a>
+                </li>
+                <li>
+                    <a href="{% url 'admin-products' %}" class="wide-track text-[12.5px] uppercase hover:opacity-50 {% if request.resolver_match.url_name == 'admin-products' %}font-semibold underline underline-offset-[6px]{% endif %}">PRODUCTS</a>
+                </li>
+                <li>
+                    <a href="{% url 'admin_order' %}" class="wide-track text-[12.5px] uppercase hover:opacity-50 {% if request.resolver_match.url_name == 'admin_order' %}font-semibold underline underline-offset-[6px]{% endif %}">ORDERS</a>
+                </li>
+                <li>
+                    <a href="{% url 'customer' %}" class="wide-track text-[12.5px] uppercase hover:opacity-50 {% if request.resolver_match.url_name == 'customer' %}font-semibold underline underline-offset-[6px]{% endif %}">CUSTOMERS</a>
+                </li>
+                <li class="flex items-center gap-2.5">
+                    <a href="{% url 'admin_notice' %}" class="wide-track text-[12.5px] uppercase hover:opacity-50 {% if request.resolver_match.url_name == 'admin_notice' %}font-semibold underline underline-offset-[6px]{% endif %}">NOTIFICATION</a>
+                    {% if unread_notice_count > 0 %}
+                    <span class="bg-[#111111] text-white text-[9px] font-semibold min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center">{{ unread_notice_count }}</span>
+                    {% endif %}
+                </li>
+                <li>
+                    <a href="{% url 'add_product' %}" class="wide-track text-[12.5px] uppercase hover:opacity-50 {% if request.resolver_match.url_name == 'add_product' %}font-semibold underline underline-offset-[6px]{% endif %}">ADD PRODUCT</a>
+                </li>
+                <li>
+                    <a href="{% url 'settings' %}" class="wide-track text-[12.5px] uppercase hover:opacity-50 {% if request.resolver_match.url_name == 'settings' %}font-semibold underline underline-offset-[6px]{% endif %}">SETTINGS</a>
+                </li>
+            </ul>
+        </div>
+        <div class="space-y-4 pt-6 border-t border-neutral-100">
+            <a href="{% url 'logout' %}" class="wide-track text-[12.5px] uppercase hover:opacity-50 block">LOGOUT</a>
+            <p class="micro-track text-[10px] uppercase text-neutral-400">ADMIN CONSOLE</p>
+        </div>
+    </aside>
+
+    {% if request.resolver_match.url_name != 'add_product' %}
+    <!-- Floating "create product" button (hidden on the add-product page itself) -->
+    <a href="{% url 'add_product' %}" aria-label="Add a new product" title="Add Product"
+       class="group fixed bottom-6 right-5 sm:right-8 z-30 w-14 h-14 rounded-full bg-[#111111] text-white flex items-center justify-center shadow-[0_14px_34px_rgba(0,0,0,0.22)] hover:scale-105 hover:bg-neutral-800 transition-all duration-200">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        <!-- Label shows on hover (desktop) -->
+        <span class="hidden sm:block pointer-events-none absolute right-full mr-3 whitespace-nowrap bg-white border border-[#111111] text-[#111111] micro-track text-[10px] uppercase font-semibold px-3 py-2 rounded-sm opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+            Add Product
+        </span>
+    </a>
+    {% endif %}
+
+    <script>
+        function toggleMenuDrawer(open) {
+            const drawer = document.getElementById('menu-drawer');
+            const backdrop = document.getElementById('menu-drawer-backdrop');
+            if (open) {
+                drawer.classList.remove('-translate-x-full');
+                backdrop.classList.remove('hidden');
+            } else {
+                drawer.classList.add('-translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+        }
+
+        // Escape closes the drawer
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') toggleMenuDrawer(false);
+        });
+    </script>
+
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,845 @@
+{% extends 'navbar.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}My Profile — DIDDY{% endblock %}
+
+{% block content %}
+<meta name="csrf-token" content="{{ csrf_token }}">
+
+<style>
+    .profile-input {
+        width: 100%;
+        border: 1px solid #e5e5e5;
+        background-color: #ffffff;
+        color: #111111;
+        font-size: 13px;
+        padding: 10px 13px;
+        border-radius: 2px;
+        outline: none;
+        transition: border-color 0.2s ease;
+    }
+
+    .profile-input:focus {
+        border-color: #111111;
+    }
+
+    /* Notice read / unread states */
+    .notice-item[data-read="false"] .notice-card { border-color: #111111; background-color: #f5f5f5; }
+    .notice-item[data-read="true"]  .notice-card { border-color: #e5e5e5; background-color: #ffffff; }
+    .notice-item:hover .notice-card { background-color: #efefef; }
+
+    .notice-item[data-read="false"] .notice-dot  { background-color: #111111; border: 1px solid #111111; }
+    .notice-item[data-read="true"]  .notice-dot  { background-color: transparent; border: 1px solid #d4d4d4; }
+
+    .notice-item[data-read="false"] .notice-text { color: #111111; font-weight: 600; }
+    .notice-item[data-read="true"]  .notice-text { color: #737373; font-weight: 400; }
+
+    .notice-item[data-read="true"]  .notice-badge { display: none; }
+</style>
+
+<main class="max-w-6xl mx-auto px-5 sm:px-8 pt-10 pb-28 space-y-10">
+
+    <!-- Page Header -->
+    <div class="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-neutral-100">
+        <div>
+            <p class="micro-track text-[10px] uppercase text-neutral-400 mb-1">DIDDY &bull; ACCOUNT</p>
+            <h1 class="editorial-serif text-3xl sm:text-4xl font-semibold tracking-[0.06em] text-[#111111]">
+                My Profile
+            </h1>
+        </div>
+        <a href="{% url 'home' %}" class="micro-track text-[10.5px] uppercase text-neutral-600 hover:text-black underline underline-offset-4">
+            &larr; BACK TO STORE
+        </a>
+    </div>
+
+    <!-- Layout: Sidebar + Content -->
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
+
+        <!-- Sidebar Navigation -->
+        <aside class="lg:col-span-1 border border-neutral-200 bg-neutral-50/50 rounded-sm p-5 sm:p-6 lg:sticky lg:top-24">
+            <nav class="space-y-3.5">
+                <a href="#profile-details" class="flex items-center gap-3 micro-track text-[10.5px] uppercase text-[#111111] hover:opacity-60 transition-opacity py-1">
+                    <i class="fas fa-user w-4 text-neutral-500"></i>
+                    <span>Profile Details</span>
+                </a>
+                <a href="#order-history" class="flex items-center gap-3 micro-track text-[10.5px] uppercase text-neutral-700 hover:text-black transition-colors py-1">
+                    <i class="fas fa-box w-4 text-neutral-500"></i>
+                    <span>Order History</span>
+                </a>
+                <a href="#shipping-addresses" class="flex items-center gap-3 micro-track text-[10.5px] uppercase text-neutral-700 hover:text-black transition-colors py-1">
+                    <i class="fas fa-map-marker-alt w-4 text-neutral-500"></i>
+                    <span>Shipping Addresses</span>
+                </a>
+                <a href="#notifications" class="flex items-center gap-3 micro-track text-[10.5px] uppercase text-neutral-700 hover:text-black transition-colors py-1">
+                    <i class="fas fa-bell w-4 text-neutral-500"></i>
+                    <span>Notifications</span>
+                </a>
+                <a href="#account-settings" class="flex items-center gap-3 micro-track text-[10.5px] uppercase text-neutral-700 hover:text-black transition-colors py-1">
+                    <i class="fas fa-cog w-4 text-neutral-500"></i>
+                    <span>Account Settings</span>
+                </a>
+
+                <div class="pt-3 border-t border-neutral-200">
+                    {% if request.user.is_authenticated and request.user.customer %}
+                    <a href="{% url 'logout' %}" class="flex items-center gap-3 micro-track text-[10.5px] uppercase font-semibold text-[#111111] hover:opacity-60 transition-opacity py-1">
+                        <i class="fas fa-sign-out-alt w-4"></i>
+                        <span>Logout</span>
+                    </a>
+                    {% else %}
+                    <a href="{% url 'login' %}" class="flex items-center gap-3 micro-track text-[10.5px] uppercase font-semibold text-[#111111] hover:opacity-60 transition-opacity py-1">
+                        <i class="fas fa-sign-in-alt w-4"></i>
+                        <span>Login</span>
+                    </a>
+                    {% endif %}
+                </div>
+            </nav>
+        </aside>
+
+        <!-- Main Profile Column -->
+        <div class="lg:col-span-3 space-y-12">
+
+            <!-- 1. Profile Details -->
+            <section id="profile-details" class="border border-neutral-200 bg-white rounded-sm p-5 sm:p-8 space-y-6">
+                <div class="pb-4 border-b border-neutral-100 flex items-center justify-between">
+                    <h2 class="wide-track text-xs uppercase font-semibold text-[#111111]">PROFILE DETAILS</h2>
+                    {% if request.user.is_authenticated and request.user.customer %}
+                    <span class="micro-track text-[9.5px] uppercase text-neutral-400">MEMBER</span>
+                    {% endif %}
+                </div>
+
+                {% if request.user.is_authenticated and request.user.customer %}
+                <form id="profile-form" enctype="multipart/form-data" class="flex flex-col sm:flex-row items-center sm:items-start gap-6 sm:gap-8">
+                    {% csrf_token %}
+
+                    <!-- Avatar -->
+                    <div class="relative shrink-0">
+                        <img
+                            src="{{ customer.image.url }}"
+                            alt="Profile Picture"
+                            id="profile-image"
+                            class="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover border border-neutral-300 bg-neutral-100"
+                        />
+                        <button
+                            type="button"
+                            id="change-image-btn"
+                            aria-label="Change Profile Picture"
+                            class="hidden absolute bottom-0 right-0 w-8 h-8 rounded-full bg-[#111111] text-white text-xs flex items-center justify-center hover:bg-neutral-800 transition-colors cursor-pointer"
+                        >
+                            <i class="fas fa-camera"></i>
+                        </button>
+                        <input type="file" name="image" id="image-upload-input" class="hidden" accept="image/*" />
+                    </div>
+
+                    <!-- Fields -->
+                    <div class="flex-1 w-full space-y-5 text-center sm:text-left">
+                        <div>
+                            <label class="block micro-track text-[9.5px] uppercase text-neutral-400 mb-1">Full Name</label>
+                            <p class="text-sm sm:text-base font-medium text-[#111111] profile-display-field" id="full-name-display">
+                                {{ customer.first_name }} {{ customer.last_name }}
+                            </p>
+                            <div class="hidden grid-cols-1 sm:grid-cols-2 gap-3 mt-1.5" id="name-input-fields">
+                                <input
+                                    type="text"
+                                    name="first_name"
+                                    id="first-name-input"
+                                    value="{{ customer.first_name }}"
+                                    placeholder="First name"
+                                    class="profile-input"
+                                    required
+                                />
+                                <input
+                                    type="text"
+                                    name="last_name"
+                                    id="last-name-input"
+                                    value="{{ customer.last_name }}"
+                                    placeholder="Last name"
+                                    class="profile-input"
+                                    required
+                                />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block micro-track text-[9.5px] uppercase text-neutral-400 mb-1">Email Address</label>
+                            <p class="text-sm sm:text-base text-neutral-800 profile-display-field" id="email-display">
+                                {{ customer.email }}
+                            </p>
+                            <input
+                                type="email"
+                                name="email"
+                                id="email-input"
+                                value="{{ customer.email }}"
+                                class="hidden profile-input mt-1.5"
+                                required
+                            />
+                            <span id="email-error" class="hidden block text-xs font-medium text-[#111111] mt-1.5"></span>
+                        </div>
+
+                        <div>
+                            <label class="block micro-track text-[9.5px] uppercase text-neutral-400 mb-1">Phone Number</label>
+                            <p class="text-sm sm:text-base text-neutral-800 profile-display-field" id="phone-display">
+                                {{ customer.number }}
+                            </p>
+                            <input
+                                type="tel"
+                                name="number"
+                                id="phone-input"
+                                value="{{ customer.number }}"
+                                class="hidden profile-input mt-1.5"
+                                required
+                            />
+                        </div>
+
+                        <div class="pt-2">
+                            <button
+                                type="button"
+                                id="edit-profile-btn"
+                                class="bg-[#111111] text-white micro-track text-[10px] uppercase font-medium px-6 py-3 rounded-sm hover:bg-neutral-800 transition-colors cursor-pointer"
+                            >
+                                EDIT PROFILE
+                            </button>
+                        </div>
+                    </div>
+                </form>
+                {% else %}
+                <div class="flex flex-col sm:flex-row items-center gap-6 py-2">
+                    <img
+                        src="https://placehold.co/120x120/F7F7F6/111111?text=User"
+                        alt="Profile Picture"
+                        id="profile-image"
+                        class="w-24 h-24 rounded-full object-cover border border-neutral-200 bg-neutral-100"
+                    />
+                    <button type="button" id="change-image-btn" class="hidden"></button>
+                    <input type="file" id="image-upload-input" class="hidden" accept="image/*" />
+                    <div class="text-center sm:text-left space-y-2">
+                        <p class="text-sm font-medium text-[#111111]">No customer profile signed in.</p>
+                        <a href="{% url 'login' %}" class="inline-block bg-[#111111] text-white micro-track text-[10px] uppercase px-5 py-2.5 rounded-sm hover:bg-neutral-800 transition-colors">
+                            SIGN IN
+                        </a>
+                    </div>
+                </div>
+                {% endif %}
+            </section>
+
+            <!-- 2. Order History -->
+            <section id="order-history" class="border border-neutral-200 bg-white rounded-sm p-5 sm:p-8 space-y-6">
+                <div class="pb-4 border-b border-neutral-100 flex items-center justify-between">
+                    <h2 class="wide-track text-xs uppercase font-semibold text-[#111111]">ORDER HISTORY</h2>
+                    <a href="{% url 'track_order' %}" class="micro-track text-[10px] uppercase text-neutral-600 hover:text-black underline underline-offset-4">
+                        VIEW ALL
+                    </a>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-neutral-200 text-[10px] wide-track uppercase text-neutral-500">
+                                <th class="py-3 pr-4">Order ID</th>
+                                <th class="py-3 px-4">Date</th>
+                                <th class="py-3 px-4">Total</th>
+                                <th class="py-3 px-4">Status</th>
+                                <th class="py-3 pl-4 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-neutral-100 text-xs sm:text-sm text-[#111111]">
+                            {% for order in order_data %}
+                            <tr class="hover:bg-neutral-50/70 transition-colors">
+                                <td class="py-4 pr-4 font-medium whitespace-nowrap">#{{ order.transaction_id }}</td>
+                                <td class="py-4 px-4 text-neutral-600 whitespace-nowrap">{{ order.date }}</td>
+                                <td class="py-4 px-4 font-semibold whitespace-nowrap">₦{{ order.total }}</td>
+                                <td class="py-4 px-4 whitespace-nowrap">
+                                    {% if order.status == "Delivered" %}
+                                        <span class="micro-track text-[9.5px] uppercase font-semibold px-2.5 py-1 rounded-sm bg-[#111111] text-white inline-block">
+                                            Delivered
+                                        </span>
+                                    {% elif order.status == "Ongoing" %}
+                                        <span class="micro-track text-[9.5px] uppercase font-medium px-2.5 py-1 rounded-sm bg-neutral-100 text-[#111111] border border-neutral-300 inline-block">
+                                            Ongoing
+                                        </span>
+                                    {% else %}
+                                        <span class="micro-track text-[9.5px] uppercase font-medium px-2.5 py-1 rounded-sm bg-neutral-50 text-neutral-600 border border-neutral-200 inline-block">
+                                            {{ order.status }}
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td class="py-4 pl-4 text-right whitespace-nowrap font-medium">
+                                    <a href="{% url 'order_detail' order.shipping_id %}" class="micro-track text-[10px] uppercase text-[#111111] hover:opacity-60 underline underline-offset-4">
+                                        View
+                                    </a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="py-10 text-center text-xs wide-track uppercase text-neutral-400">
+                                    No orders found.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 3. Shipping Address -->
+            <section id="shipping-addresses" class="border border-neutral-200 bg-white rounded-sm p-5 sm:p-8 space-y-6">
+                <div class="pb-4 border-b border-neutral-100">
+                    <h2 class="wide-track text-xs uppercase font-semibold text-[#111111]">SHIPPING ADDRESS</h2>
+                </div>
+
+                {% if latest_saved_shipping %}
+                <div class="address-card border border-neutral-200 bg-neutral-50/60 rounded-sm p-5 space-y-4 max-w-xl" data-id="{{ latest_saved_shipping.id }}">
+                    <div class="view-mode space-y-2">
+                        <p class="text-sm font-medium text-[#111111]">{{ latest_saved_shipping.address }}</p>
+                        <p class="text-xs text-neutral-600">{{ latest_saved_shipping.town }}, {{ latest_saved_shipping.state }}, {{ latest_saved_shipping.country }}</p>
+                        <p class="text-xs text-neutral-500">LGA: {{ latest_saved_shipping.local_government }}</p>
+
+                        <div class="flex items-center gap-5 pt-3 border-t border-neutral-200/70">
+                            <button type="button" class="edit-btn micro-track text-[10px] uppercase text-[#111111] hover:opacity-60 inline-flex items-center gap-1.5 cursor-pointer" title="Edit">
+                                <i class="fas fa-edit text-xs"></i>
+                                <span>Edit</span>
+                            </button>
+                            <button type="button" class="delete-btn micro-track text-[10px] uppercase text-neutral-500 hover:text-[#111111] inline-flex items-center gap-1.5 cursor-pointer" title="Unsave">
+                                <i class="fas fa-trash-alt text-xs"></i>
+                                <span>Unsave</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="edit-mode hidden space-y-3">
+                        <input class="input address profile-input" type="text" value="{{ latest_saved_shipping.address }}" placeholder="Street address">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <input class="input town profile-input" type="text" value="{{ latest_saved_shipping.town }}" placeholder="Town / City">
+                            <input class="input state profile-input" type="text" value="{{ latest_saved_shipping.state }}" placeholder="State">
+                        </div>
+                        <input class="input lga profile-input" type="text" value="{{ latest_saved_shipping.local_government }}" placeholder="Local Government Area">
+
+                        <div class="flex items-center gap-3 pt-2">
+                            <button type="button" class="update-btn bg-[#111111] text-white micro-track text-[10px] uppercase px-5 py-2.5 rounded-sm hover:bg-neutral-800 transition-colors cursor-pointer">
+                                UPDATE
+                            </button>
+                            <button type="button" class="cancel-btn border border-neutral-200 bg-white text-neutral-700 micro-track text-[10px] uppercase px-5 py-2.5 rounded-sm hover:border-black hover:text-black transition-colors cursor-pointer">
+                                CANCEL
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <p class="text-xs wide-track uppercase text-neutral-400 py-4">No saved shipping addresses yet.</p>
+                {% endif %}
+            </section>
+
+            <!-- 4. Notifications -->
+            <section id="notifications" class="border border-neutral-200 bg-white rounded-sm p-5 sm:p-8 space-y-6">
+                <div class="pb-4 border-b border-neutral-100 flex items-center justify-between">
+                    <h2 class="wide-track text-xs uppercase font-semibold text-[#111111]">NOTIFICATIONS</h2>
+                    <a href="{% url 'notification' %}" class="micro-track text-[10px] uppercase text-neutral-600 hover:text-black underline underline-offset-4">
+                        VIEW ALL
+                    </a>
+                </div>
+{% if unread_notice_count > 0 %}
+<a href="{% url 'notification' %}"
+   class="flex items-center justify-between gap-4 p-4 rounded-sm bg-[#111111] text-white hover:bg-neutral-800 transition-colors">
+    <p class="text-xs sm:text-sm">
+        You have <strong>{{ unread_notice_count }}</strong> unread notification{{ unread_notice_count|pluralize }}. Check {{ unread_notice_count|pluralize:"it,them" }} out
+    </p>
+    <span class="micro-track text-[10px] uppercase underline underline-offset-4 shrink-0">VIEW ALL &rarr;</span>
+</a>
+{% endif %}
+                <div class="space-y-3">
+                    {% for notice in notices %}
+                    <a href="{% if notice.url %}{{ notice.url }}{% else %}#{% endif %}"
+                       class="notice-item block"
+                       data-read="{{ notice.read|yesno:'true,false' }}"
+                       data-mark-url="{% url 'mark_notice_read' notice.id %}">
+                        <div class="notice-card flex items-center justify-between gap-4 p-4 rounded-sm border transition-colors">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="notice-dot shrink-0 w-2 h-2 rounded-full"></span>
+                                <p class="notice-text text-xs sm:text-sm leading-relaxed truncate">
+                                    {{ notice.notice }}
+                                </p>
+                            </div>
+                            <div class="flex items-center gap-3 shrink-0">
+                                <span class="notice-badge micro-track text-[9px] uppercase font-semibold bg-[#111111] text-white px-2 py-0.5">
+                                    NEW
+                                </span>
+                                <span class="text-[11px] text-neutral-400 whitespace-nowrap">
+                                    {{ notice.created_at|timesince }} ago
+                                </span>
+                            </div>
+                        </div>
+                    </a>
+                    {% empty %}
+                    <p class="text-xs wide-track uppercase text-neutral-400 text-center py-6">No new notifications.</p>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <!-- 5. Account Settings -->
+            <section id="account-settings" class="border border-neutral-200 bg-white rounded-sm p-5 sm:p-8 space-y-6">
+                <div class="pb-4 border-b border-neutral-100">
+                    <h2 class="wide-track text-xs uppercase font-semibold text-[#111111]">ACCOUNT SETTINGS</h2>
+                </div>
+
+                <div class="space-y-5">
+                    <div>
+                        <label for="password" class="block micro-track text-[10px] uppercase text-neutral-500 mb-2">Change Password</label>
+                        {% if request.user.is_authenticated and request.user.customer %}
+                        <button
+                            type="button"
+                            id="open-password-modal"
+                            class="bg-[#111111] text-white micro-track text-[10px] uppercase font-medium px-6 py-3 rounded-sm hover:bg-neutral-800 transition-colors cursor-pointer"
+                        >
+                            UPDATE PASSWORD
+                        </button>
+                        {% else %}
+                        <button
+                            type="button"
+                            disabled
+                            class="bg-neutral-100 text-neutral-400 border border-neutral-200 micro-track text-[10px] uppercase px-6 py-3 rounded-sm cursor-not-allowed"
+                        >
+                            UPDATE PASSWORD
+                        </button>
+                        {% endif %}
+                    </div>
+
+                    <div class="flex items-center justify-between p-4 rounded-sm border border-neutral-200 bg-neutral-50/50">
+                        <label for="email-notifications" class="text-xs sm:text-sm font-medium text-[#111111] cursor-pointer">
+                            General Email Notifications
+                        </label>
+                        <input
+                            type="checkbox"
+                            id="email-notifications"
+                            checked
+                            class="w-4 h-4 accent-[#111111] rounded-sm cursor-pointer"
+                        />
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </div>
+
+    <!-- Change Password Modal -->
+    <div id="password-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs">
+        <div class="flex justify-center items-center h-full px-4">
+            <div class="relative bg-white border border-neutral-200 rounded-sm p-6 sm:p-7 w-full max-w-md space-y-5 shadow-2xl">
+                <button
+                    type="button"
+                    id="close-password-modal"
+                    aria-label="Close Password Modal"
+                    class="absolute top-4 right-4 text-neutral-400 hover:text-black text-xl leading-none cursor-pointer"
+                >
+                    &times;
+                </button>
+
+                <div>
+                    <p class="micro-track text-[9.5px] uppercase text-neutral-400">SECURITY</p>
+                    <h3 class="editorial-serif text-2xl font-semibold text-[#111111] mt-0.5">Change Password</h3>
+                </div>
+
+                <!-- Step 1 -->
+                <div id="step-1" class="space-y-4">
+                    <div>
+                        <label class="block micro-track text-[10px] uppercase text-neutral-500 mb-1.5">Current Password</label>
+                        <input type="password" id="current-password" class="profile-input" required>
+                        <p id="current-password-error" class="hidden text-xs font-medium text-[#111111] mt-1.5"></p>
+                    </div>
+
+                    <div class="text-right">
+                        <a href="{% url 'custom_send_email' %}" class="micro-track text-[10px] uppercase text-neutral-600 hover:text-black underline underline-offset-4">
+                            Forgot Password?
+                        </a>
+                    </div>
+
+                    <button
+                        type="button"
+                        id="verify-password-btn"
+                        class="w-full bg-[#111111] text-white micro-track text-[10.5px] uppercase font-medium py-3 rounded-sm hover:bg-neutral-800 transition-colors cursor-pointer"
+                    >
+                        NEXT
+                    </button>
+                </div>
+
+                <!-- Step 2 -->
+                <div id="step-2" class="hidden space-y-4">
+                    <div>
+                        <label class="block micro-track text-[10px] uppercase text-neutral-500 mb-1.5">New Password</label>
+                        <input type="password" id="new-password" class="profile-input">
+                    </div>
+
+                    <div>
+                        <label class="block micro-track text-[10px] uppercase text-neutral-500 mb-1.5">Confirm Password</label>
+                        <input type="password" id="confirm-password" class="profile-input">
+                        <p id="new-password-error" class="hidden text-xs font-medium text-[#111111] mt-1.5"></p>
+                    </div>
+
+                    <button
+                        type="button"
+                        id="change-password-btn"
+                        class="w-full bg-[#111111] text-white micro-track text-[10.5px] uppercase font-medium py-3 rounded-sm hover:bg-neutral-800 transition-colors cursor-pointer"
+                    >
+                        CHANGE PASSWORD
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    // Smooth scrolling for sidebar section links
+    document.querySelectorAll('aside nav a').forEach(anchor => {
+        anchor.addEventListener('click', function (e) {
+            const href = this.getAttribute('href');
+            if (href && href.startsWith('#')) {
+                e.preventDefault();
+                const target = document.querySelector(href);
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }
+        });
+    });
+
+    // Mark notice as read, then follow its URL
+    document.querySelectorAll('.notice-item').forEach(item => {
+        item.addEventListener('click', function (e) {
+            // let ctrl/cmd/middle-click open in a new tab normally
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+
+            e.preventDefault();
+
+            const href = item.getAttribute('href');
+            const hasUrl = href && href !== '#';
+            const go = () => { if (hasUrl) window.location.href = href; };
+
+            // already read: just navigate
+            if (item.dataset.read === 'true') {
+                go();
+                return;
+            }
+
+            fetch(item.dataset.markUrl, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content
+                },
+                keepalive: true
+            })
+            .then(res => {
+                if (res.ok) item.dataset.read = 'true';
+            })
+            .catch(err => console.error('Mark read failed', err))
+            .finally(go);
+        });
+    });
+
+    // Inline profile editing & avatar preview
+    const editBtn = document.getElementById('edit-profile-btn');
+    const fullNameDisplay = document.getElementById('full-name-display');
+    const nameFields = document.getElementById('name-input-fields');
+    const firstNameInput = document.getElementById('first-name-input');
+    const lastNameInput = document.getElementById('last-name-input');
+    const emailDisplay = document.getElementById('email-display');
+    const emailInput = document.getElementById('email-input');
+    const emailError = document.getElementById('email-error');
+    const phoneDisplay = document.getElementById('phone-display');
+    const phoneInput = document.getElementById('phone-input');
+    const imageUploadInput = document.getElementById('image-upload-input');
+    const profileImage = document.getElementById('profile-image');
+    const changeImageBtn = document.getElementById('change-image-btn');
+
+    let isEditing = false;
+
+    if (editBtn) {
+        editBtn.addEventListener('click', () => {
+            if (isEditing) {
+                if (!firstNameInput.value || !lastNameInput.value || !emailInput.value || !phoneInput.value) {
+                    alert("Please fill in all fields.");
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append('first_name', firstNameInput.value.trim());
+                formData.append('last_name', lastNameInput.value.trim());
+                formData.append('email', emailInput.value.trim());
+                formData.append('number', phoneInput.value.trim());
+                if (imageUploadInput.files.length > 0) {
+                    formData.append('image', imageUploadInput.files[0]);
+                }
+
+                fetch("{% url 'update_profile' %}", {
+                    method: "POST",
+                    headers: {
+                        'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content
+                    },
+                    body: formData
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        fullNameDisplay.textContent = `${firstNameInput.value} ${lastNameInput.value}`;
+                        emailDisplay.textContent = emailInput.value;
+                        phoneDisplay.textContent = phoneInput.value;
+                        emailError.classList.add("hidden");
+                        emailInput.classList.remove("border-[#111111]");
+
+                        nameFields.classList.add("hidden");
+                        nameFields.classList.remove("grid");
+                        emailInput.classList.add("hidden");
+                        phoneInput.classList.add("hidden");
+                        fullNameDisplay.classList.remove("hidden");
+                        emailDisplay.classList.remove("hidden");
+                        phoneDisplay.classList.remove("hidden");
+                        changeImageBtn.classList.add("hidden");
+
+                        editBtn.textContent = "EDIT PROFILE";
+                        isEditing = false;
+                    } else {
+                        emailError.textContent = data.message;
+                        emailError.classList.remove("hidden");
+                        emailInput.classList.add("border-[#111111]");
+                    }
+                });
+            } else {
+                fullNameDisplay.classList.add("hidden");
+                emailDisplay.classList.add("hidden");
+                phoneDisplay.classList.add("hidden");
+                nameFields.classList.remove("hidden");
+                nameFields.classList.add("grid");
+                emailInput.classList.remove("hidden");
+                phoneInput.classList.remove("hidden");
+                changeImageBtn.classList.remove("hidden");
+
+                editBtn.textContent = "DONE";
+                isEditing = true;
+            }
+        });
+    }
+
+    if (changeImageBtn && imageUploadInput) {
+        changeImageBtn.addEventListener('click', () => imageUploadInput.click());
+        imageUploadInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = evt => profileImage.src = evt.target.result;
+                reader.readAsDataURL(file);
+            }
+        });
+    }
+
+    // Password modal logic
+    const openModalBtn = document.getElementById('open-password-modal');
+    const closeModalBtn = document.getElementById('close-password-modal');
+    const modal = document.getElementById('password-modal');
+    const step1 = document.getElementById('step-1');
+    const step2 = document.getElementById('step-2');
+
+    const currentPasswordInput = document.getElementById('current-password');
+    const verifyBtn = document.getElementById('verify-password-btn');
+    const currentPasswordError = document.getElementById('current-password-error');
+
+    const newPasswordInput = document.getElementById('new-password');
+    const confirmPasswordInput = document.getElementById('confirm-password');
+    const newPasswordError = document.getElementById('new-password-error');
+    const changePasswordBtn = document.getElementById('change-password-btn');
+
+    function resetModal() {
+        step1.classList.remove('hidden');
+        step2.classList.add('hidden');
+        currentPasswordInput.value = '';
+        newPasswordInput.value = '';
+        confirmPasswordInput.value = '';
+        currentPasswordError.classList.add('hidden');
+        newPasswordError.classList.add('hidden');
+    }
+
+    if (openModalBtn) {
+        openModalBtn.addEventListener('click', () => {
+            modal.classList.remove('hidden');
+            resetModal();
+        });
+    }
+
+    if (closeModalBtn) {
+        closeModalBtn.addEventListener('click', () => {
+            modal.classList.add('hidden');
+            resetModal();
+        });
+    }
+
+    if (verifyBtn) {
+        verifyBtn.addEventListener('click', () => {
+            fetch("{% url 'verify_current_password' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content
+                },
+                body: JSON.stringify({
+                    current_password: currentPasswordInput.value
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    step1.classList.add('hidden');
+                    step2.classList.remove('hidden');
+                } else {
+                    currentPasswordError.textContent = data.message;
+                    currentPasswordError.classList.remove('hidden');
+                }
+            });
+        });
+    }
+
+    if (changePasswordBtn) {
+        changePasswordBtn.addEventListener('click', () => {
+            const newPassword = newPasswordInput.value;
+            const confirmPassword = confirmPasswordInput.value;
+            const hasNumber = /\d/.test(newPassword);
+
+            if (newPassword.length < 8 || !hasNumber) {
+                newPasswordError.textContent = "Password must be at least 8 characters and contain a number.";
+                newPasswordError.classList.remove("hidden");
+                return;
+            }
+
+            if (newPassword !== confirmPassword) {
+                newPasswordError.textContent = "Passwords do not match.";
+                newPasswordError.classList.remove("hidden");
+                return;
+            }
+
+            newPasswordError.classList.add("hidden");
+
+            fetch("{% url 'change_password' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content
+                },
+                body: JSON.stringify({
+                    new_password: newPassword
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    alert('Password changed successfully!');
+                    modal.classList.add('hidden');
+                    resetModal();
+                } else {
+                    newPasswordError.textContent = data.message || "Failed to change password.";
+                    newPasswordError.classList.remove("hidden");
+                }
+            });
+        });
+    }
+
+    // Shipping address edit & unsave logic
+    document.addEventListener("DOMContentLoaded", function () {
+        function getCSRFToken() {
+            let name = 'csrftoken';
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                let cookies = document.cookie.split(';');
+                for (let cookie of cookies) {
+                    cookie = cookie.trim();
+                    if (cookie.startsWith(name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        document.querySelectorAll(".address-card").forEach(card => {
+            const editBtn = card.querySelector(".edit-btn");
+            const deleteBtn = card.querySelector(".delete-btn");
+            const updateBtn = card.querySelector(".update-btn");
+            const cancelBtn = card.querySelector(".cancel-btn");
+
+            const viewMode = card.querySelector(".view-mode");
+            const editMode = card.querySelector(".edit-mode");
+
+            const id = card.dataset.id;
+
+            editBtn.addEventListener("click", function () {
+                viewMode.classList.add("hidden");
+                editMode.classList.remove("hidden");
+            });
+
+            cancelBtn.addEventListener("click", function () {
+                editMode.classList.add("hidden");
+                viewMode.classList.remove("hidden");
+            });
+
+            updateBtn.addEventListener("click", function () {
+                const address = card.querySelector(".input.address").value;
+                const town = card.querySelector(".input.town").value;
+                const state = card.querySelector(".input.state").value;
+                const lga = card.querySelector(".input.lga").value;
+
+                fetch(`/update-shipping-address/${id}/`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded",
+                        "X-CSRFToken": getCSRFToken(),
+                        "Accept": "application/json"
+                    },
+                    body: new URLSearchParams({
+                        address: address,
+                        town: town,
+                        state: state,
+                        local_government: lga
+                    })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        card.querySelector(".view-mode p:nth-child(1)").textContent = address;
+                        card.querySelector(".view-mode p:nth-child(2)").textContent = `${town}, ${state}, {{ latest_saved_shipping.country }}`;
+                        card.querySelector(".view-mode p:nth-child(3)").textContent = `LGA: ${lga}`;
+                        editMode.classList.add("hidden");
+                        viewMode.classList.remove("hidden");
+                    } else {
+                        alert("Update failed.");
+                    }
+                })
+                .catch(error => {
+                    console.error("Update error", error);
+                    alert("AJAX error occurred.");
+                });
+            });
+
+            deleteBtn.addEventListener("click", function () {
+                if (confirm("Are you sure you want to unsave this address?")) {
+                    fetch(`/unsave-shipping-address/${id}/`, {
+                        method: "POST",
+                        headers: {
+                            "X-CSRFToken": getCSRFToken(),
+                            "Accept": "application/json"
+                        }
+                    })
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.success) {
+                            card.remove();
+                        } else {
+                            alert("Unsave failed.");
+                        }
+                    })
+                    .catch(err => {
+                        console.error("Unsave error", err);
+                        alert("AJAX error occurred.");
+                    });
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

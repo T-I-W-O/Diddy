@@ -1,0 +1,333 @@
+{% extends 'admin_home.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}Notifications — Admin{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Sharp:opsz,wght,FILL,GRAD@48,400,0,0" />
+<style>
+    [hidden] { display: none !important; }
+
+    .filter-btn {
+        border: 1px solid #e5e5e5;
+        background-color: #ffffff;
+        color: #525252;
+        padding: 9px 14px;
+        border-radius: 2px;
+        font-family: 'Archivo', 'Inter', sans-serif;
+        font-size: 10px;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .filter-btn:hover {
+        border-color: #111111;
+        color: #111111;
+    }
+    .filter-btn.active {
+        background-color: #111111;
+        border-color: #111111;
+        color: #ffffff;
+    }
+
+    .read-all-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid #111111;
+        background-color: #ffffff;
+        color: #111111;
+        padding: 9px 14px;
+        border-radius: 2px;
+        font-family: 'Archivo', 'Inter', sans-serif;
+        font-size: 10px;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .read-all-btn:hover { background-color: #111111; color: #ffffff; }
+    .read-all-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .read-all-btn:disabled:hover { background-color: #ffffff; color: #111111; }
+    .read-all-error { font-size: 11px; color: #b91c1c; }
+    .read-all-error:empty { display: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-12">
+
+    <!-- Page Header -->
+    <div class="pb-5 border-b border-neutral-100">
+        <p class="micro-track text-[10px] uppercase text-neutral-400 mb-1">ADMIN &bull; NOTIFICATIONS</p>
+        <h1 class="editorial-serif text-3xl sm:text-4xl font-semibold tracking-[0.06em] text-[#111111]">
+            Notifications
+        </h1>
+    </div>
+
+    <!-- General Notices -->
+    {% if general_notifications %}
+    <section class="space-y-5">
+        <h2 class="wide-track text-xs uppercase font-semibold text-[#111111]">GENERAL NOTICES</h2>
+
+        <div class="border border-neutral-200 bg-white rounded-sm px-5 sm:px-8">
+            <ul class="divide-y divide-neutral-100">
+                {% for notice in general_notifications %}
+                <li class="py-4">
+                    <div class="notification flex items-start gap-4 cursor-pointer hover:opacity-75 transition-opacity"
+                         data-notice-id="{{ notice.id }}"
+                         data-url="{{ notice.url|default:'#' }}">
+                        <span class="w-9 h-9 rounded-full border border-neutral-200 bg-neutral-50 flex items-center justify-center shrink-0 text-[#111111]">
+                            <span class="material-symbols-sharp text-[18px]">campaign</span>
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-xs sm:text-[13px] font-medium text-[#111111] leading-relaxed break-words">
+                                {{ notice.notice }}
+                            </p>
+                            <p class="micro-track text-[9.5px] uppercase text-neutral-400 mt-1.5">
+                                {{ notice.created_at|date:"F d, Y P" }}
+                            </p>
+                        </div>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Your Notifications -->
+    <section class="space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <h2 class="wide-track text-xs uppercase font-semibold text-[#111111]">YOUR NOTIFICATIONS</h2>
+            <div class="flex flex-wrap items-center gap-3">
+                <!-- Shown by the script only while something is unread -->
+                <button type="button" id="read-all-btn" class="read-all-btn" hidden>
+                    <span class="material-symbols-sharp text-[16px]" aria-hidden="true">done_all</span>
+                    <span class="read-all-label">Read all</span>
+                </button>
+                <div class="filter-buttons flex flex-wrap gap-2">
+                    <button type="button" class="filter-btn active" data-filter="all">All</button>
+                    <button type="button" class="filter-btn" data-filter="unread">Unread</button>
+                    <button type="button" class="filter-btn" data-filter="read">Read</button>
+                </div>
+            </div>
+        </div>
+        <p id="read-all-error" class="read-all-error" role="alert"></p>
+
+        <div class="border border-neutral-200 bg-white rounded-sm px-5 sm:px-8">
+            <div class="notification-list divide-y divide-neutral-100">
+                {% if normal_notifications %}
+                    {% for notice in normal_notifications %}
+                    <div class="notification-link py-4"
+                         data-id="{{ notice.id }}"
+                         data-url="{{ notice.url|default:'#' }}">
+                        <div class="notification flex items-start justify-between gap-4 px-4 py-3.5 rounded-sm border transition-colors cursor-pointer {% if not notice.read %}unread border-[#111111] bg-neutral-100/80{% else %}border-transparent bg-white hover:bg-neutral-50{% endif %}">
+                            <div class="flex items-start gap-4 min-w-0">
+                                {% if notice.from_customer and notice.from_customer.image %}
+                                    <img src="{{ notice.from_customer.image.url }}" alt="Customer"
+                                         class="w-9 h-9 rounded-full object-cover border border-neutral-200 bg-neutral-100 shrink-0">
+                                {% elif notice.from_guest_customer %}
+                                    <span class="w-9 h-9 rounded-full border border-neutral-200 bg-neutral-50 flex items-center justify-center shrink-0 text-[#111111]">
+                                        <span class="material-symbols-sharp text-[18px]">person</span>
+                                    </span>
+                                {% elif notice.is_system %}
+                                    <span class="w-9 h-9 rounded-full border border-neutral-200 bg-neutral-50 flex items-center justify-center shrink-0 text-[#111111]">
+                                        <span class="material-symbols-sharp text-[18px]">notifications</span>
+                                    </span>
+                                {% else %}
+                                    <span class="w-9 h-9 rounded-full border border-neutral-200 bg-neutral-50 flex items-center justify-center shrink-0 text-[#111111]">
+                                        <span class="material-symbols-sharp text-[18px]">notifications</span>
+                                    </span>
+                                {% endif %}
+
+                                <div class="min-w-0">
+                                    <p class="text-xs sm:text-[13px] text-[#111111] leading-relaxed break-words {% if not notice.read %}font-semibold{% else %}font-normal{% endif %}">
+                                        {{ notice.notice }}
+                                    </p>
+                                    <p class="micro-track text-[9.5px] uppercase text-neutral-400 mt-1.5">
+                                        {{ notice.created_at|date:"F d, Y P" }}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <span class="unread-badge micro-track text-[9px] uppercase font-semibold px-2 py-0.5 rounded-sm shrink-0 {% if not notice.read %}bg-[#111111] text-white{% else %}hidden{% endif %}">
+                                UNREAD
+                            </span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            </div>
+
+            <div class="no-notifications {% if normal_notifications %}hidden{% endif %} py-10 text-center">
+                <p class="text-xs wide-track uppercase text-neutral-400">You have no new notifications.</p>
+            </div>
+        </div>
+    </section>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const filterButtons = document.querySelectorAll('.filter-btn');
+        const notificationLinks = document.querySelectorAll('.notification-link');
+        const noNotificationsMessage = document.querySelector('.no-notifications');
+        const readAllBtn = document.getElementById('read-all-btn');
+        const readAllLabel = readAllBtn.querySelector('.read-all-label');
+        const readAllError = document.getElementById('read-all-error');
+
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        function setReadVisual(notificationDiv) {
+            if (!notificationDiv) return;
+            notificationDiv.classList.remove('unread', 'border-[#111111]', 'bg-neutral-100/80');
+            notificationDiv.classList.add('border-transparent', 'bg-white', 'hover:bg-neutral-50');
+            const titleEl = notificationDiv.querySelector('p');
+            if (titleEl) {
+                titleEl.classList.remove('font-semibold');
+                titleEl.classList.add('font-normal');
+            }
+            const badgeEl = notificationDiv.querySelector('.unread-badge');
+            if (badgeEl) {
+                badgeEl.classList.add('hidden');
+            }
+        }
+
+        // Shows only the notifications that match the chosen filter
+        function applyFilter(filter) {
+            let visibleCount = 0;
+
+            notificationLinks.forEach(link => {
+                const notification = link.querySelector('.notification');
+                const isUnread = notification && notification.classList.contains('unread');
+
+                if (filter === 'all' || (filter === 'unread' && isUnread) || (filter === 'read' && !isUnread)) {
+                    link.classList.remove('hidden');
+                    visibleCount++;
+                } else {
+                    link.classList.add('hidden');
+                }
+            });
+
+            if (noNotificationsMessage) {
+                noNotificationsMessage.classList.toggle('hidden', visibleCount > 0);
+            }
+        }
+
+        const currentFilter = () => {
+            const active = document.querySelector('.filter-btn.active');
+            return active ? active.getAttribute('data-filter') : 'all';
+        };
+
+        // The "Read all" button is only there while something is unread
+        function refreshReadAllButton() {
+            const anyUnread = document.querySelector('.notification-link .notification.unread');
+            readAllBtn.hidden = !anyUnread;
+        }
+
+        // Keep the unread counters in the navbar in step (they disappear when nothing is unread)
+        function clearNavBadges() {
+            ['nav-notice-badge', 'drawer-notice-badge'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.remove();
+            });
+        }
+
+        applyFilter('all');
+        refreshReadAllButton();
+
+        filterButtons.forEach(button => {
+            button.addEventListener('click', function () {
+                filterButtons.forEach(btn => btn.classList.remove('active'));
+                this.classList.add('active');
+                applyFilter(this.getAttribute('data-filter'));
+            });
+        });
+
+        // --- Read all: marks everything as read without reloading the page ---
+        readAllBtn.addEventListener('click', function () {
+            readAllError.textContent = '';
+            readAllBtn.disabled = true;
+            readAllLabel.textContent = 'Marking...';
+
+            fetch("{% url 'mark_all_notices_read_json' %}", {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken'),
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json',
+                },
+            })
+            .then(res => {
+                if (!res.ok) throw new Error('Request failed');
+                return res.json();
+            })
+            .then(data => {
+                if (!data || !data.success) throw new Error('Request failed');
+
+                notificationLinks.forEach(link => setReadVisual(link.querySelector('.notification')));
+                clearNavBadges();
+                applyFilter(currentFilter());     // on the "Unread" tab this empties the list
+                refreshReadAllButton();
+            })
+            .catch(() => {
+                readAllError.textContent = 'Could not mark everything as read. Please try again.';
+            })
+            .finally(() => {
+                readAllBtn.disabled = false;
+                readAllLabel.textContent = 'Read all';
+            });
+        });
+
+        // --- Tapping one notification: mark it read, then open its link (if it has one) ---
+        notificationLinks.forEach(el => {
+            el.addEventListener('click', function (event) {
+                event.preventDefault();
+                const noticeId = this.getAttribute('data-id');
+                const redirectUrl = this.getAttribute('data-url');
+                const notificationDiv = this.querySelector('.notification');
+
+                fetch(`/mark-notice-read/${noticeId}/`, {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': getCookie('csrftoken') },
+                    keepalive: true
+                })
+                .then(res => {
+                    // The endpoint answers 204 with no body, so check the status instead of reading JSON
+                    if (res.ok) {
+                        setReadVisual(notificationDiv);
+                        refreshReadAllButton();
+                    }
+                })
+                .catch(() => {})
+                .finally(() => {
+                    if (redirectUrl && redirectUrl !== '#') {
+                        window.location.href = redirectUrl;
+                    }
+                });
+            });
+        });
+    });
+</script>
+{% endblock %}

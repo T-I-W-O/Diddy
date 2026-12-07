@@ -1,0 +1,157 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="{% static 'images/logo.jpg' %}" type="image/gif/jpg">
+    <title>Login — DIDDY</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+            background-color: #FFFFFF;
+            color: #111111;
+            -webkit-font-smoothing: antialiased;
+        }
+        .editorial-serif {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+        }
+        .wide-track {
+            font-family: 'Archivo', 'Inter', sans-serif;
+            letter-spacing: 0.14em;
+        }
+        .micro-track {
+            font-family: 'Archivo', 'Inter', sans-serif;
+            letter-spacing: 0.11em;
+        }
+        .auth-input {
+            width: 100%;
+            border: 1px solid #e5e5e5;
+            background-color: #ffffff;
+            color: #111111;
+            font-size: 13px;
+            padding: 12px 14px;
+            border-radius: 2px;
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+        .auth-input:focus {
+            border-color: #111111;
+        }
+        .auth-input::placeholder {
+            color: #9ca3af;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-white text-[#111111] flex flex-col justify-between px-5 sm:px-8 py-8 selection:bg-[#111111] selection:text-white">
+
+    <!-- Top Brand Header -->
+    <header class="max-w-md w-full mx-auto flex items-center justify-between pb-5 border-b border-neutral-100">
+        <a href="{% url 'home' %}" class="flex flex-col items-start group focus:outline-none">
+            <span class="editorial-serif text-2xl font-semibold tracking-[0.22em] text-[#111111] leading-none">
+                DIDDY
+            </span>
+            <span class="micro-track text-[7.5px] uppercase text-neutral-400 mt-1 tracking-[0.28em]">
+                HOME &amp; LIVING
+            </span>
+        </a>
+        <a href="{% url 'home' %}" class="micro-track text-[10px] uppercase text-neutral-500 hover:text-black underline underline-offset-4">
+            &larr; STORE
+        </a>
+    </header>
+
+    <!-- Login Card -->
+    <main class="max-w-md w-full mx-auto my-auto py-8">
+        <div class="border border-neutral-200 bg-white rounded-sm p-6 sm:p-9 space-y-7">
+            <div class="space-y-1.5 border-b border-neutral-100 pb-5">
+                <p class="micro-track text-[10px] uppercase text-neutral-400">ACCOUNT ACCESS</p>
+                <h1 class="editorial-serif text-3xl sm:text-4xl font-semibold tracking-[0.05em] text-[#111111]">
+                    Login
+                </h1>
+            </div>
+
+            {% if messages %}
+            <div class="border border-[#111111] bg-neutral-900 text-white px-4 py-3 rounded-sm text-xs space-y-1">
+                {% for message in messages %}
+                <p>{{ message }}</p>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <form method="POST" action="{% url 'login' %}" class="space-y-5">
+                {% csrf_token %}
+
+                <div>
+                    <label for="id_username" class="block micro-track text-[10px] uppercase text-neutral-500 mb-2">
+                        Username
+                    </label>
+                    <input
+                        type="text"
+                        id="id_username"
+                        name="username"
+                        class="auth-input"
+                        placeholder="Enter your username"
+                        autocomplete="username"
+                        required
+                    >
+                </div>
+
+                <div>
+                    <label for="id_password" class="block micro-track text-[10px] uppercase text-neutral-500 mb-2">
+                        Password
+                    </label>
+                    <input
+                        type="password"
+                        id="id_password"
+                        name="password"
+                        class="auth-input"
+                        placeholder="Enter your password"
+                        autocomplete="current-password"
+                        required
+                    >
+                </div>
+
+                <div class="flex items-center justify-between gap-3 pt-1">
+                    <label for="check" class="inline-flex items-center gap-2 text-xs text-neutral-700 cursor-pointer select-none">
+                        <input type="checkbox" id="check" name="remember_me" class="w-3.5 h-3.5 accent-[#111111] rounded-sm cursor-pointer">
+                        <span>Remember me</span>
+                    </label>
+
+                    <a href="{% url 'custom_send_email' %}" class="micro-track text-[10px] uppercase text-neutral-600 hover:text-black underline underline-offset-4">
+                        Forgot password?
+                    </a>
+                </div>
+
+                <button
+                    type="submit"
+                    class="w-full bg-[#111111] text-white py-3.5 text-xs wide-track uppercase font-medium hover:bg-neutral-800 transition-colors cursor-pointer rounded-sm"
+                >
+                    SIGN IN
+                </button>
+            </form>
+
+            <div class="pt-5 border-t border-neutral-100 text-center space-y-2">
+                <p class="micro-track text-[9.5px] uppercase text-neutral-400">
+                    Username and password are both case sensitive.
+                </p>
+                <p class="text-xs text-neutral-600">
+                    Don&rsquo;t have an account?
+                    <a href="{% url 'register' %}" class="font-semibold text-[#111111] hover:opacity-70 underline underline-offset-4 ml-1">
+                        Sign Up
+                    </a>
+                </p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Minimal Footer Note -->
+    <footer class="max-w-md w-full mx-auto pt-4 border-t border-neutral-100 text-center">
+        <span class="micro-track text-[9.5px] uppercase text-neutral-400">DIDDY &bull; DIRECT SOURCING &amp; RETAIL</span>
+    </footer>
+</body>
+</html>

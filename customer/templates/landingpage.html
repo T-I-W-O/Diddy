@@ -1,0 +1,273 @@
+<style>
+    /* =========================================================
+       GARAGE-DOOR SLIDE-UP PRELOADER STYLES
+    ========================================================= */
+    #store-preloader {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        background: #ffffff;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        transition: transform 0.95s cubic-bezier(0.77, 0, 0.175, 1);
+        transform: translateY(0);
+        will-change: transform;
+    }
+
+    #store-preloader.slide-up {
+        transform: translateY(-100%);
+    }
+
+    .loader-top-bar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 2.5px;
+        background: rgba(17, 17, 17, 0.06);
+        overflow: hidden;
+    }
+
+    .loader-top-progress {
+        width: 0%;
+        height: 100%;
+        background: #111111;
+        transition: width 0.2s linear;
+    }
+
+    .loader-center {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        max-width: 440px;
+    }
+
+    .loader-crest-wrap {
+        position: relative;
+        width: 72px;
+        height: 72px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 28px;
+    }
+
+    .loader-ring {
+        position: absolute;
+        inset: -8px;
+        border-radius: 50%;
+        border: 1px solid rgba(17, 17, 17, 0.08);
+        opacity: 0;
+        transform: scale(0.88);
+        animation: ringExpand 2.2s cubic-bezier(0.16, 1, 0.3, 1) 0.4s forwards;
+    }
+
+    @keyframes ringExpand {
+        to { opacity: 1; transform: scale(1); }
+    }
+
+    .crest-stroke {
+        stroke: #111111;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+    }
+
+    .crest-outer {
+        stroke-dasharray: 220;
+        stroke-dashoffset: 220;
+        animation: drawStroke 1.8s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards;
+    }
+
+    .crest-inner {
+        stroke-dasharray: 160;
+        stroke-dashoffset: 160;
+        animation: drawStroke 1.6s cubic-bezier(0.16, 1, 0.3, 1) 0.75s forwards;
+    }
+
+    .crest-axis {
+        stroke-dasharray: 60;
+        stroke-dashoffset: 60;
+        animation: drawStroke 1.1s cubic-bezier(0.16, 1, 0.3, 1) 1.25s forwards;
+    }
+
+    .crest-diamond {
+        opacity: 0;
+        transform-origin: center;
+        animation: fadeScaleIn 0.9s cubic-bezier(0.16, 1, 0.3, 1) 1.65s forwards;
+    }
+
+    @keyframes drawStroke {
+        to { stroke-dashoffset: 0; }
+    }
+
+    @keyframes fadeScaleIn {
+        from { opacity: 0; transform: scale(0.5); }
+        to { opacity: 1; transform: scale(1); }
+    }
+
+    .loader-welcome {
+        font-size: 10.5px;
+        font-weight: 500;
+        letter-spacing: 0.34em;
+        text-transform: uppercase;
+        color: #666666;
+        opacity: 0;
+        transform: translateY(10px);
+        animation: riseFade 1s cubic-bezier(0.16, 1, 0.3, 1) 1.5s forwards;
+        margin-bottom: 10px;
+    }
+
+    .loader-brand-title {
+        font-family: 'Cormorant Garamond', Georgia, serif;
+        font-size: clamp(30px, 7vw, 42px);
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #111111;
+        line-height: 1.1;
+        opacity: 0;
+        transform: translateY(12px);
+        animation: riseFade 1.1s cubic-bezier(0.16, 1, 0.3, 1) 1.95s forwards;
+        margin-bottom: 14px;
+        padding-left: 0.2em;
+    }
+
+    .loader-divider {
+        width: 0px;
+        height: 1px;
+        background: #111111;
+        opacity: 0.25;
+        margin: 4px auto 22px;
+        animation: expandLine 1.1s cubic-bezier(0.16, 1, 0.3, 1) 2.4s forwards;
+    }
+
+    @keyframes expandLine {
+        to { width: 48px; }
+    }
+
+    .loader-status-row {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        opacity: 0;
+        transform: translateY(8px);
+        animation: riseFade 0.9s cubic-bezier(0.16, 1, 0.3, 1) 2.75s forwards;
+    }
+
+    .loader-pulse-dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: #111111;
+        animation: pulseDot 1.3s ease-in-out infinite;
+    }
+
+    @keyframes pulseDot {
+        0%, 100% { opacity: 0.25; transform: scale(0.85); }
+        50% { opacity: 1; transform: scale(1.15); }
+    }
+
+    .loader-status-text {
+        font-size: 10px;
+        font-weight: 500;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: #666666;
+    }
+
+    .loader-percent {
+        margin-top: 14px;
+        font-size: 10px;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.18em;
+        color: #999999;
+        opacity: 0;
+        animation: riseFade 0.8s cubic-bezier(0.16, 1, 0.3, 1) 2.9s forwards;
+    }
+
+    @keyframes riseFade {
+        to { opacity: 1; transform: translateY(0); }
+    }
+</style>
+
+<!-- Garage-Door Preloader (Only runs on first session entry) -->
+<div id="store-preloader">
+    <div class="loader-top-bar">
+        <div class="loader-top-progress" id="loader-progress-bar"></div>
+    </div>
+
+    <div class="loader-center">
+        <div class="loader-crest-wrap">
+            <div class="loader-ring"></div>
+            <svg width="68" height="68" viewBox="0 0 68 68" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path class="crest-stroke crest-outer" stroke-width="1.6" d="M18 12 H34 C47.2548 12 56 21.2 56 34 C56 46.8 47.2548 56 34 56 H18 Z" />
+                <path class="crest-stroke crest-inner" stroke-width="1.15" d="M24 18 H33.5 C42.8 18 49.5 24.8 49.5 34 C49.5 43.2 42.8 50 33.5 50 H24 Z" />
+                <line class="crest-stroke crest-axis" stroke-width="1.2" x1="12" y1="34" x2="29" y2="34" />
+                <polygon class="crest-diamond" points="34,30.5 37.5,34 34,37.5 30.5,34" fill="#111111" />
+            </svg>
+        </div>
+
+        <p class="loader-welcome">WELCOME TO</p>
+        <h1 class="loader-brand-title">DIDDY EMPIRE</h1>
+        <div class="loader-divider"></div>
+
+        <div class="loader-status-row">
+            <span class="loader-pulse-dot"></span>
+            <span class="loader-status-text" id="loader-status-label">OPENING STORE...</span>
+        </div>
+        <div class="loader-percent" id="loader-percent-label">0%</div>
+    </div>
+</div>
+
+<script>
+    if (!sessionStorage.getItem("empire_intro_seen")) {
+        document.body.style.overflow = 'hidden';
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const preloader = document.getElementById("store-preloader");
+            const progressBar = document.getElementById("loader-progress-bar");
+            const percentLabel = document.getElementById("loader-percent-label");
+            const statusLabel = document.getElementById("loader-status-label");
+
+            const totalDuration = 3800;
+            const startTime = performance.now();
+
+            function updateLoader(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / totalDuration, 1);
+                const eased = 1 - Math.pow(1 - progress, 2);
+                const percent = Math.round(eased * 100);
+
+                if (progressBar) progressBar.style.width = `${percent}%`;
+                if (percentLabel) percentLabel.textContent = `${percent}%`;
+
+                if (percent >= 85 && percent < 100) {
+                    statusLabel.textContent = "ENTERING...";
+                }
+
+                if (progress < 1) {
+                    requestAnimationFrame(updateLoader);
+                } else {
+                    statusLabel.textContent = "WELCOME";
+                    sessionStorage.setItem("empire_intro_seen", "true");
+
+                    setTimeout(() => {
+                        preloader.classList.add("slide-up");
+                        document.body.style.overflow = "";
+
+                        setTimeout(() => {
+                            preloader.remove();
+                        }, 1000);
+                    }, 250);
+                }
+            }
+
+            requestAnimationFrame(updateLoader);
+        });
+    }
+</script>

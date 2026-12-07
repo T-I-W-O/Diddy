@@ -1,0 +1,86 @@
+{% extends 'navbar.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}Track Orders — DIDDY{% endblock %}
+
+{% block content %}
+<main class="max-w-5xl mx-auto px-5 sm:px-8 pt-10 pb-28 space-y-10">
+
+    <!-- Page Header -->
+    <div class="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-neutral-100">
+        <div>
+            <p class="micro-track text-[10px] uppercase text-neutral-400 mb-1">DIDDY &bull; ORDER TRACKING</p>
+            <h1 class="editorial-serif text-3xl sm:text-4xl font-semibold tracking-[0.06em] text-[#111111]">
+                Orders
+            </h1>
+        </div>
+        <a href="{% url 'home' %}" class="micro-track text-[10.5px] uppercase text-neutral-600 hover:text-black underline underline-offset-4">
+            &larr; BACK TO STORE
+        </a>
+    </div>
+
+    <!-- Orders Table -->
+    <section class="border border-neutral-200 bg-white rounded-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="border-b border-neutral-200 bg-neutral-50/70 text-[10px] wide-track uppercase text-neutral-500">
+                        <th class="py-3.5 px-4 sm:px-6">Order ID</th>
+                        <th class="py-3.5 px-4">Date</th>
+                        <th class="py-3.5 px-4">Total</th>
+                        <th class="py-3.5 px-4">Status</th>
+                        <th class="py-3.5 px-4 sm:px-6 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-neutral-100 text-xs sm:text-sm text-[#111111]">
+                    {% for order in order_data %}
+                    <tr class="hover:bg-neutral-50/60 transition-colors">
+                        <td class="py-4 px-4 sm:px-6 font-medium whitespace-nowrap text-[#111111]">
+                            #{{ order.transaction_id }}
+                        </td>
+
+                        <td class="py-4 px-4 whitespace-nowrap text-neutral-600">
+                            {{ order.date|date:"M d, Y" }}
+                        </td>
+
+                        <td class="py-4 px-4 whitespace-nowrap font-semibold text-[#111111]">
+                            ₦{{ order.total|floatformat:0 }}
+                        </td>
+
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            {% if order.status == "Delivered" %}
+                            <span class="micro-track text-[9.5px] uppercase font-semibold px-2.5 py-1 rounded-sm bg-[#111111] text-white inline-block">
+                                Delivered
+                            </span>
+                            {% elif order.status == "Ongoing" %}
+                            <span class="micro-track text-[9.5px] uppercase font-medium px-2.5 py-1 rounded-sm bg-neutral-100 text-[#111111] border border-neutral-300 inline-block">
+                                Ongoing
+                            </span>
+                            {% else %}
+                            <span class="micro-track text-[9.5px] uppercase font-medium px-2.5 py-1 rounded-sm bg-neutral-50 text-neutral-600 border border-neutral-200 inline-block">
+                                {{ order.status }}
+                            </span>
+                            {% endif %}
+                        </td>
+
+                        <td class="py-4 px-4 sm:px-6 text-right whitespace-nowrap font-medium">
+                            <a href="{% url 'order_detail' order.shipping_id %}" class="micro-track text-[10px] uppercase text-[#111111] hover:opacity-60 underline underline-offset-4 transition-opacity">
+                                View &rarr;
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="py-12 px-6 text-center text-xs wide-track uppercase text-neutral-400">
+                            No orders found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</main>
+{% endblock %}

@@ -1,0 +1,763 @@
+{% extends 'navbar.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}Order Summary &amp; Billing — DIDDY{% endblock %}
+
+{% block content %}
+<script src="https://js.paystack.co/v1/inline.js"></script>
+
+<style>
+    .summary-color-dot {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        display: inline-block;
+        border: 1px solid rgba(17, 17, 17, 0.25);
+        vertical-align: middle;
+    }
+
+    .summary-input {
+        width: 100%;
+        border: 1px solid #e5e5e5;
+        background-color: #ffffff;
+        color: #111111;
+        font-size: 13px;
+        padding: 11px 14px;
+        border-radius: 2px;
+        outline: none;
+        transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .summary-input:focus {
+        border-color: #111111;
+    }
+
+    .summary-input::placeholder {
+        color: #9ca3af;
+    }
+
+    .delivery-card-option {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 14px 18px;
+        border: 1px solid #e5e5e5;
+        background-color: #ffffff;
+        color: #525252;
+        border-radius: 2px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        user-select: none;
+    }
+
+    .delivery-card-option:hover {
+        border-color: #111111;
+        color: #111111;
+    }
+
+    .delivery-card-option.is-active {
+        border-color: #111111;
+        background-color: #111111;
+        color: #ffffff;
+    }
+
+    .delivery-radio-ring {
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        border: 1.5px solid currentColor;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .delivery-card-option.is-active .delivery-radio-ring::after {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background-color: #ffffff;
+    }
+
+    /* Processing overlay spinner (monochrome) */
+    .processing-spinner {
+        width: 46px;
+        height: 46px;
+        border: 2px solid #e5e5e5;
+        border-top-color: #111111;
+        border-radius: 50%;
+        animation: processingSpin 0.9s linear infinite;
+    }
+
+    @keyframes processingSpin {
+        to { transform: rotate(360deg); }
+    }
+</style>
+
+<main class="max-w-4xl mx-auto px-5 sm:px-8 pt-10 pb-28 space-y-12">
+
+    <!-- Page Header -->
+    <div class="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-neutral-100">
+        <div>
+            <p class="micro-track text-[10px] uppercase text-neutral-400 mb-1">DIDDY &bull; CHECKOUT</p>
+            <h1 class="editorial-serif text-3xl sm:text-4xl font-semibold tracking-[0.06em] text-[#111111]">
+                Order Summary &amp; Billing
+            </h1>
+        </div>
+        <a href="{% url 'view_cart' %}" class="micro-track text-[10.5px] uppercase text-neutral-600 hover:text-black underline underline-offset-4">
+            &larr; BACK TO CART
+        </a>
+    </div>
+
+    <!-- Validation Alert Banner -->
+    <div id="validationAlertContainer" class="hidden bg-neutral-900 text-white px-5 py-4 rounded-sm flex items-start justify-between gap-4">
+        <div id="validationAlert" class="text-xs leading-relaxed"></div>
+        <button type="button" onclick="hideValidationAlert()" aria-label="Close" class="text-neutral-300 hover:text-white text-sm leading-none">&times;</button>
+    </div>
+
+    <!-- Current Orders Card -->
+    <section class="border border-neutral-200 bg-white rounded-sm p-5 sm:p-8 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-neutral-100">
+            <h2 class="wide-track text-xs uppercase font-semibold text-[#111111]">YOUR CURRENT ORDERS</h2>
+            {% if orders %}
+            <p class="micro-track text-[10.5px] uppercase text-neutral-500">
+                TXN ID: <span class="text-[#111111] font-semibold">{{ orders.0.transaction_id }}</span>
+            </p>
+            {% endif %}
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="border-b border-neutral-200 text-[10px] wide-track uppercase text-neutral-500">
+                        <th class="py-3 pr-4">Product</th>
+                        <th class="py-3 px-4">Price</th>
+                        <th class="py-3 px-4">Size</th>
+                        <th class="py-3 px-4">Colors</th>
+                        <th class="py-3 pl-4 text-right">Qty</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-neutral-100 text-xs sm:text-sm text-[#111111]">
+                    {% for order in orders %}
+                        {% for detail in order.details.all %}
+                            <tr>
+                                {% if forloop.first %}
+                                    <td rowspan="{{ order.details.count }}" class="py-4 pr-4 font-medium align-top">
+                                        {{ order.product.name }}
+                                    </td>
+                                    <td rowspan="{{ order.details.count }}" class="py-4 px-4 font-medium align-top whitespace-nowrap">
+                                        ₦{{ order.total_price }}
+                                    </td>
+                                {% endif %}
+
+                                <td class="py-4 px-4 text-neutral-700 align-top">
+                                    {% if detail.size %}
+                                        {{ detail.size.size }}
+                                    {% else %}
+                                        &mdash;
+                                    {% endif %}
+                                </td>
+
+                                <td class="py-4 px-4 align-top">
+                                    {% for color in detail.colors.all %}
+                                        <span class="inline-flex items-center gap-1.5 mr-3 mb-1">
+                                            <span class="summary-color-dot" style="background-color: {{ color.color_name|lower }};"></span>
+                                            <span class="text-xs text-neutral-600">{{ color.color_name }}</span>
+                                        </span>
+                                    {% empty %}
+                                        <span class="text-neutral-400">&mdash;</span>
+                                    {% endfor %}
+                                </td>
+
+                                {% if forloop.first %}
+                                    <td rowspan="{{ order.details.count }}" class="py-4 pl-4 text-right font-medium align-top">
+                                        {{ order.quantity }}
+                                    </td>
+                                {% endif %}
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td class="py-4 pr-4 font-medium">{{ order.product.name }}</td>
+                                <td class="py-4 px-4 font-medium whitespace-nowrap">₦{{ order.total_price }}</td>
+                                <td colspan="2" class="py-4 px-4 text-neutral-400">No size/color selected</td>
+                                <td class="py-4 pl-4 text-right font-medium">{{ order.quantity }}</td>
+                            </tr>
+                        {% endfor %}
+                    {% empty %}
+                        <tr>
+                            <td colspan="5" class="py-10 text-center text-xs uppercase wide-track text-neutral-400">
+                                No current orders.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Totals Breakdown -->
+        <div class="pt-4 border-t border-neutral-200 space-y-2.5 text-xs sm:text-sm">
+            <div class="flex items-center justify-between text-neutral-600">
+                <span class="micro-track text-[10.5px] uppercase">Total Quantity</span>
+                <span class="font-medium text-[#111111]">{{ total_quantity }}</span>
+            </div>
+
+            {% if coupon_display %}
+            <div class="flex items-center justify-between text-neutral-700">
+                <span class="micro-track text-[10.5px] uppercase">Coupon</span>
+                <span class="font-semibold text-[#111111]">{{ coupon_display }}</span>
+            </div>
+            {% endif %}
+
+            <div class="flex items-center justify-between pt-3 border-t border-neutral-100 text-base font-semibold text-[#111111]">
+                <span class="wide-track text-xs uppercase">Total Price</span>
+                <span>₦{{ total_price }}</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Billing & Shipping Form -->
+    <form id="shipping-form" method="POST" enctype="multipart/form-data" class="border border-neutral-200 bg-white rounded-sm p-5 sm:p-8 space-y-8">
+        {% csrf_token %}
+
+        <div class="pb-4 border-b border-neutral-100">
+            <h2 class="wide-track text-xs uppercase font-semibold text-[#111111]">BILLING &amp; DISPATCH DETAILS</h2>
+        </div>
+
+        {% if messages %}
+        <div class="space-y-2">
+            {% for message in messages %}
+            <p class="text-xs font-medium text-[#111111] bg-neutral-100 border border-neutral-200 px-4 py-2.5 rounded-sm">
+                {{ message }}
+            </p>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div id="ajax-error-messages"></div>
+
+        <!-- Name Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div>
+                <label for="first_name" class="block micro-track text-[10px] uppercase text-neutral-500 mb-2">First Name</label>
+                <input
+                    type="text"
+                    id="first_name"
+                    name="first_name"
+                    placeholder="Enter your first name"
+                    value="{% if request.user.is_authenticated and request.user.customer %}{{ request.user.customer.first_name }}{% endif %}"
+                    class="summary-input"
+                    required
+                />
+            </div>
+
+            <div>
+                <label for="last_name" class="block micro-track text-[10px] uppercase text-neutral-500 mb-2">Last Name</label>
+                <input
+                    type="text"
+                    id="last_name"
+                    name="last_name"
+                    placeholder="Enter your last name"
+                    value="{% if request.user.is_authenticated and request.user.customer %}{{ request.user.customer.last_name }}{% endif %}"
+                    class="summary-input"
+                    required
+                />
+            </div>
+        </div>
+
+        <!-- Email & WhatsApp Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div>
+                <label for="email_address" class="block micro-track text-[10px] uppercase text-neutral-500 mb-2">Email Address</label>
+                <input
+                    type="email"
+                    id="email_address"
+                    name="gmail"
+                    placeholder="Enter email address"
+                    value="{% if request.user.is_authenticated and request.user.customer %}{{ request.user.customer.email }}{% endif %}"
+                    class="summary-input"
+                    required
+                />
+            </div>
+
+            <div>
+                <label for="whatsapp_number" class="block micro-track text-[10px] uppercase text-neutral-500 mb-2">WhatsApp Number</label>
+                <input
+                    type="tel"
+                    id="whatsapp_number"
+                    name="whatsapp_number"
+                    placeholder="Enter WhatsApp number"
+                    class="summary-input"
+                    required
+                />
+            </div>
+        </div>
+
+        <!-- Delivery vs Pickup Selector -->
+        <div>
+            <p class="block micro-track text-[10px] uppercase text-neutral-500 mb-2.5">Fulfillment Method</p>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="delivery-card-option is-active" id="deliveryBox">
+                    <label for="deliveryOption" class="flex items-center justify-center gap-2.5 w-full cursor-pointer m-0 text-xs wide-track uppercase">
+                        <input type="radio" name="delivery_type" id="deliveryOption" value="delivery" checked class="sr-only">
+                        <span class="delivery-radio-ring"></span>
+                        <span>Delivery</span>
+                    </label>
+                </div>
+
+                <div class="delivery-card-option" id="pickupBox">
+                    <label for="pickupOption" class="flex items-center justify-center gap-2.5 w-full cursor-pointer m-0 text-xs wide-track uppercase">
+                        <input type="radio" name="delivery_type" id="pickupOption" value="pickup" class="sr-only">
+                        <span class="delivery-radio-ring"></span>
+                        <span>Pickup</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Saved Address Suggestion -->
+        {% if latest_shipping %}
+        <div
+            id="previousAddressSuggestion"
+            style="display: none;"
+            class="border border-neutral-200 bg-neutral-50 hover:bg-neutral-100 transition-colors p-4 rounded-sm cursor-pointer space-y-1"
+        >
+            <p class="micro-track text-[10px] uppercase font-semibold text-[#111111]">Use Saved Address (Tap to Fill)</p>
+            <p id="suggestedAddressText" class="text-xs text-neutral-700"></p>
+            <p id="suggestedStateTownText" class="text-xs text-neutral-600"></p>
+            <p id="suggestedLgaText" class="text-xs text-neutral-500"></p>
+        </div>
+        {% endif %}
+
+        <!-- Address Fields -->
+        <div id="addressFields" class="space-y-5">
+            <div class="space-y-3">
+                <label for="address1" class="block micro-track text-[10px] uppercase text-neutral-500">Address</label>
+                <input type="text" id="address1" name="address1" placeholder="Enter street address" class="summary-input" />
+                <input type="text" id="address2" name="address2" placeholder="Enter street address line 2 (optional)" class="summary-input" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label for="country" class="block micro-track text-[10px] uppercase text-neutral-500 mb-2">Country</label>
+                    <select name="country" id="country" class="summary-input">
+                        <option value="" disabled selected>Select Country</option>
+                        <option value="Nigeria">Nigeria</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="state" class="block micro-track text-[10px] uppercase text-neutral-500 mb-2">State</label>
+                    <input type="text" id="state" name="state" placeholder="Enter your State" class="summary-input" />
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label for="town" class="block micro-track text-[10px] uppercase text-neutral-500 mb-2">Town / City</label>
+                    <input type="text" id="town" name="town" placeholder="Town/City" class="summary-input" />
+                </div>
+
+                <div>
+                    <label for="local_government" class="block micro-track text-[10px] uppercase text-neutral-500 mb-2">Local Government Area (Optional)</label>
+                    <input type="text" id="local_government" name="local_government" placeholder="Enter local government" class="summary-input" />
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+                <label class="inline-flex items-center gap-2 text-xs text-neutral-700 cursor-pointer">
+                    <input type="checkbox" name="save_info" class="accent-[#111111] w-3.5 h-3.5" />
+                    <span>Save delivery details</span>
+                </label>
+                <span id="editAddressHint" class="micro-track text-[10px] uppercase text-neutral-500 cursor-pointer hover:text-black">
+                    Edit
+                </span>
+            </div>
+
+            <!-- Delivery Fee Notice -->
+            <div class="bg-neutral-50 border border-neutral-200 p-4 rounded-sm text-xs text-neutral-700 leading-relaxed">
+                <p class="micro-track text-[10px] uppercase font-semibold text-[#111111] mb-1">Note on Delivery Fees</p>
+                Delivery charges will be communicated to you directly after placing your order. These fees are not included on the website and will be shared with you personally.
+            </div>
+        </div>
+
+        <!-- Order Notes -->
+        <div>
+            <label for="order_note" class="block micro-track text-[10px] uppercase text-neutral-500 mb-2">Order Notes (Optional)</label>
+            <textarea
+                name="order_note"
+                id="order_note"
+                rows="3"
+                placeholder="Notes about your order, e.g. special note for delivery"
+                class="summary-input resize-y"
+            ></textarea>
+        </div>
+
+        <!-- Pay Button -->
+        <button
+            type="button"
+            id="payButton"
+            onclick="payWithPaystack()"
+            class="w-full bg-[#111111] text-white py-4 text-xs wide-track uppercase font-medium hover:bg-neutral-800 transition-colors cursor-pointer rounded-sm disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+            PAY NOW
+        </button>
+    </form>
+</main>
+
+<!-- Processing Overlay: covers the whole page while the order is being prepared / payment confirmed -->
+<div id="processingOverlay"
+     class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-white/95 backdrop-blur-sm px-6"
+     role="alertdialog" aria-modal="true" aria-live="assertive"
+     aria-labelledby="processingTitle" aria-describedby="processingMessage">
+    <div class="max-w-sm w-full text-center space-y-7">
+        <div class="processing-spinner mx-auto" aria-hidden="true"></div>
+
+        <div class="space-y-3">
+            <p class="micro-track text-[10px] uppercase text-neutral-400">Please wait</p>
+            <h2 id="processingTitle" class="editorial-serif text-3xl font-semibold text-[#111111] leading-tight">
+                Processing your order
+            </h2>
+            <p id="processingMessage" class="text-xs text-neutral-600 leading-relaxed">
+                We're getting everything ready.
+            </p>
+        </div>
+
+        <div class="border border-neutral-900 px-4 py-3 rounded-sm">
+            <p class="micro-track text-[10px] uppercase font-semibold text-[#111111] leading-relaxed">
+                Do not close, refresh or leave this page
+            </p>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ------------------------------------------------------------
+    // Processing overlay + "don't leave this page" protection
+    // ------------------------------------------------------------
+    let paymentCompleted = false;   // true once Paystack confirms the payment
+    let leaveGuardArmed = false;
+
+    function leaveGuard(event) {
+        event.preventDefault();
+        event.returnValue = '';   // shows the browser's "Leave site?" prompt
+        return '';
+    }
+
+    function armLeaveGuard() {
+        if (!leaveGuardArmed) {
+            window.addEventListener('beforeunload', leaveGuard);
+            leaveGuardArmed = true;
+        }
+    }
+
+    function disarmLeaveGuard() {
+        if (leaveGuardArmed) {
+            window.removeEventListener('beforeunload', leaveGuard);
+            leaveGuardArmed = false;
+        }
+    }
+
+    function showProcessingOverlay(title, message) {
+        document.getElementById('processingTitle').textContent = title;
+        document.getElementById('processingMessage').textContent = message;
+        document.getElementById('processingOverlay').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function hideProcessingOverlay() {
+        document.getElementById('processingOverlay').classList.add('hidden');
+        document.body.style.overflow = '';
+    }
+
+    // Our own redirects must not trigger the "Leave site?" prompt
+    function navigateTo(url) {
+        disarmLeaveGuard();
+        window.location.href = url;
+    }
+
+    function resetPayButton() {
+        const payButton = document.getElementById('payButton');
+        if (payButton) payButton.disabled = false;
+    }
+
+    function stopProcessingWithError(message) {
+        hideProcessingOverlay();
+        disarmLeaveGuard();
+        resetPayButton();
+        displayAndScrollToMessage(message);
+    }
+
+    // ------------------------------------------------------------
+    // Form helpers
+    // ------------------------------------------------------------
+    function hideValidationAlert() {
+        const box = document.getElementById('validationAlertContainer');
+        if (box) box.classList.add('hidden');
+    }
+
+    function displayAndScrollToMessage(message, isError = true) {
+        const errorContainer = document.getElementById('ajax-error-messages');
+        if (!errorContainer) return;
+
+        errorContainer.innerHTML = `
+            <div class="border ${isError ? 'border-neutral-900 bg-neutral-900 text-white' : 'border-neutral-200 bg-neutral-50 text-[#111111]'} px-4 py-3 rounded-sm text-xs">
+                ${message}
+            </div>
+        `;
+        errorContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function validateEmail(email) {
+        const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return re.test(String(email).toLowerCase());
+    }
+
+    function validateForm() {
+        const form = document.getElementById('shipping-form');
+        const firstName = form.querySelector('#first_name');
+        const lastName = form.querySelector('#last_name');
+        const emailInput = form.querySelector('#email_address');
+        const whatsapp = form.querySelector('#whatsapp_number');
+
+        if (!firstName.value || !lastName.value || !emailInput.value || !whatsapp.value) {
+            displayAndScrollToMessage("Please fill in all required billing details.");
+            return false;
+        }
+
+        if (!validateEmail(emailInput.value)) {
+            displayAndScrollToMessage("Please enter a valid email address.");
+            return false;
+        }
+
+        const deliveryOption = document.getElementById('deliveryOption');
+        if (deliveryOption && deliveryOption.checked) {
+            const address1 = form.querySelector('#address1');
+            const country = form.querySelector('#country');
+            const state = form.querySelector('#state');
+            const town = form.querySelector('#town');
+
+            if (!address1.value || !country.value || !state.value || !town.value) {
+                displayAndScrollToMessage("Please provide a complete delivery address.");
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // ------------------------------------------------------------
+    // Payment flow
+    // ------------------------------------------------------------
+    async function payWithPaystack() {
+        const form = document.getElementById('shipping-form');
+        const formData = new FormData(form);
+        const payButton = document.getElementById('payButton');
+
+        if (!validateForm()) {
+            return;
+        }
+
+        // Stop double-clicks, cover the page, and warn if they try to leave
+        payButton.disabled = true;
+        armLeaveGuard();
+        showProcessingOverlay(
+            'Preparing your order',
+            "We're getting your order ready for payment. This only takes a moment."
+        );
+
+        const headers = {
+            'X-CSRFToken': formData.get('csrfmiddlewaretoken'),
+            'X-Requested-With': 'XMLHttpRequest'
+        };
+
+        try {
+            const validateResponse = await fetch('{% url "validate_shipping_order" %}', {
+                method: 'POST',
+                headers: headers,
+                body: formData,
+            });
+            const validateData = await validateResponse.json();
+            if (!validateData.success) {
+                stopProcessingWithError(validateData.message);
+                return;
+            }
+
+            const saveResponse = await fetch('{% url "collect_shipping_info" %}', {
+                method: 'POST',
+                headers: headers,
+                body: formData,
+            });
+            const saveData = await saveResponse.json();
+            if (!saveData.success) {
+                stopProcessingWithError(saveData.message);
+                return;
+            }
+
+            const paymentDetailsResponse = await fetch('{% url "prepare_payment_ajax" %}', {
+                method: 'GET',
+                headers: headers,
+            });
+            const paymentDetailsData = await paymentDetailsResponse.json();
+            if (!paymentDetailsData.success) {
+                stopProcessingWithError(paymentDetailsData.message);
+                return;
+            }
+
+            // Hand over to Paystack's own popup (overlay hidden so it doesn't sit behind it).
+            // The leave-page warning stays on while the popup is open.
+            hideProcessingOverlay();
+
+            var handler = PaystackPop.setup({
+                key: paymentDetailsData.paystack_public_key,
+                email: paymentDetailsData.email,
+                amount: paymentDetailsData.amount,
+                currency: 'NGN',
+                ref: paymentDetailsData.reference,
+                callback: function (response) {
+                    // Payment went through: cover the page straight away and keep it
+                    // covered while the server confirms the payment and finalises the order.
+                    paymentCompleted = true;
+                    showProcessingOverlay(
+                        'Confirming your payment',
+                        "Payment received. We're confirming it and finalising your order. This can take a few moments."
+                    );
+                    navigateTo("{% url 'payment_success' %}?reference=" + response.reference);
+                },
+                onClose: function () {
+                    // Paystack can fire this after a successful payment too.
+                    // If they've paid, ignore it so we don't send them back to the cart.
+                    if (paymentCompleted) return;
+                    navigateTo("{% url 'view_cart' %}");
+                }
+            });
+            handler.openIframe();
+
+        } catch (error) {
+            console.error('Error:', error);
+            stopProcessingWithError("An unexpected error occurred. Please try again.");
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const pickupOption = document.getElementById('pickupOption');
+        const deliveryOption = document.getElementById('deliveryOption');
+        const pickupBox = document.getElementById('pickupBox');
+        const deliveryBox = document.getElementById('deliveryBox');
+        const addressFields = document.getElementById('addressFields');
+        const previousAddressSuggestion = document.getElementById('previousAddressSuggestion');
+        const suggestedAddressText = document.getElementById('suggestedAddressText');
+        const suggestedStateTownText = document.getElementById('suggestedStateTownText');
+        const suggestedLgaText = document.getElementById('suggestedLgaText');
+        const editAddressHint = document.getElementById('editAddressHint');
+
+        const address1Input = document.getElementById('address1');
+        const address2Input = document.getElementById('address2');
+        const countrySelect = document.getElementById('country');
+        const stateInput = document.getElementById('state');
+        const townInput = document.getElementById('town');
+        const localGovernmentInput = document.getElementById('local_government');
+
+        const addressRequiredInputs = addressFields.querySelectorAll('input:not([name="address2"]):not([name="local_government"]):not([type="checkbox"]), select');
+
+        const rawSavedAddress = "{{ latest_shipping.address|default:''|escapejs }}";
+        const hasSavedAddress = Boolean(rawSavedAddress.trim());
+        const savedAddress = {
+            address1: rawSavedAddress.split(' ')[0] || '',
+            address2: rawSavedAddress.split(' ').slice(1).join(' ') || '',
+            country: "{{ latest_shipping.country|default:''|escapejs }}",
+            state: "{{ latest_shipping.state|default:''|escapejs }}",
+            town: "{{ latest_shipping.town|default:''|escapejs }}",
+            local_government: "{{ latest_shipping.local_government|default:''|escapejs }}"
+        };
+
+        function updateAddressRequired(isRequired) {
+            addressRequiredInputs.forEach(input => {
+                if (isRequired) {
+                    input.setAttribute('required', 'required');
+                } else {
+                    input.removeAttribute('required');
+                }
+            });
+        }
+
+        function handleDeliveryOptionChange() {
+            if (deliveryOption.checked) {
+                addressFields.style.display = 'block';
+                updateAddressRequired(true);
+                deliveryBox.classList.add('is-active');
+                pickupBox.classList.remove('is-active');
+                if (previousAddressSuggestion && hasSavedAddress) {
+                    previousAddressSuggestion.style.display = 'block';
+                }
+            } else if (pickupOption.checked) {
+                addressFields.style.display = 'none';
+                updateAddressRequired(false);
+                deliveryBox.classList.remove('is-active');
+                pickupBox.classList.add('is-active');
+                if (previousAddressSuggestion) {
+                    previousAddressSuggestion.style.display = 'none';
+                }
+            }
+        }
+
+        function populateSuggestionBox() {
+            if (previousAddressSuggestion && hasSavedAddress) {
+                suggestedAddressText.textContent = `${savedAddress.address1}, ${savedAddress.address2 || ''}`.trim();
+                suggestedStateTownText.textContent = `${savedAddress.town}, ${savedAddress.state}, ${savedAddress.country}`;
+                suggestedLgaText.textContent = savedAddress.local_government ? `LGA: ${savedAddress.local_government}` : '';
+            }
+        }
+
+        function fillAddressFields(address) {
+            address1Input.value = address.address1 || '';
+            address2Input.value = address.address2 || '';
+            countrySelect.value = address.country || '';
+            stateInput.value = address.state || '';
+            townInput.value = address.town || '';
+            localGovernmentInput.value = address.local_government || '';
+            if (previousAddressSuggestion) {
+                previousAddressSuggestion.style.display = 'none';
+            }
+        }
+
+        if (previousAddressSuggestion) {
+            previousAddressSuggestion.addEventListener('click', function () {
+                fillAddressFields(savedAddress);
+            });
+        }
+
+        if (editAddressHint && address1Input) {
+            editAddressHint.addEventListener('click', function () {
+                address1Input.focus();
+            });
+        }
+
+        const addressInputs = addressFields.querySelectorAll('input[type="text"], input[type="email"], input[type="tel"], select');
+        addressInputs.forEach(input => {
+            input.addEventListener('input', function () {
+                if (previousAddressSuggestion) {
+                    previousAddressSuggestion.style.display = 'none';
+                }
+            });
+        });
+
+        handleDeliveryOptionChange();
+        populateSuggestionBox();
+
+        pickupOption.addEventListener('change', handleDeliveryOptionChange);
+        deliveryOption.addEventListener('change', handleDeliveryOptionChange);
+
+        pickupBox.addEventListener('click', function () {
+            pickupOption.checked = true;
+            handleDeliveryOptionChange();
+        });
+
+        deliveryBox.addEventListener('click', function () {
+            deliveryOption.checked = true;
+            handleDeliveryOptionChange();
+        });
+    });
+</script>
+{% endblock %}

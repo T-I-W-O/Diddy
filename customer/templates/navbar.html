@@ -1,0 +1,697 @@
+{% load static %}
+{% load custom_filters %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}DIDDY — Curated Home, Kitchen & Everyday Essentials{% endblock %}</title>
+    <!-- Tailwind CSS -->
+<link rel="icon" type="image/jpeg" href="{% static 'images/logo.jpg' %}?v=2">
+<link rel="apple-touch-icon" href="{% static 'images/logo.jpg' %}?v=2">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.1/css/all.min.css" />
+
+    <!-- Instant Preloader Check to Prevent Flickering on Return Visits -->
+    <script>
+      if (sessionStorage.getItem("empire_intro_seen")) {
+        document.documentElement.classList.add("skip-preloader");
+      }
+    </script>
+
+    <style>
+        html.skip-preloader #store-preloader {
+            display: none !important;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+            background-color: #FFFFFF;
+            color: #111111;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+        .editorial-serif { font-family: 'Cormorant Garamond', Georgia, serif; }
+        .wide-track { font-family: 'Archivo', 'Inter', sans-serif; letter-spacing: 0.14em; }
+        .micro-track { font-family: 'Archivo', 'Inter', sans-serif; letter-spacing: 0.11em; }
+        .drawer-backdrop { transition: opacity 0.3s ease; }
+        .drawer-panel-left, .drawer-panel-right { transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1); }
+
+        @keyframes toastProgress {
+            from { transform: scaleX(1); }
+            to { transform: scaleX(0); }
+        }
+    </style>
+
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-white text-[#111111] selection:bg-[#111111] selection:text-white">
+
+    {% block preloader %}{% endblock %}
+
+
+    <!-- Sticky Minimalist Navbar -->
+    <nav class="sticky top-0 z-30 bg-white/95 backdrop-blur-md w-full px-5 sm:px-8 pt-5 pb-4 border-b border-neutral-100" id="main-navbar">
+        <div class="max-w-6xl mx-auto flex items-center justify-between">
+            <!-- Left: Menu + Search -->
+            <div class="flex items-center {% if is_admin %}shrink-0 space-x-1 sm:space-x-7{% else %}w-1/4 space-x-5 sm:space-x-7{% endif %}">
+                <button onclick="toggleMenuDrawer(true)" aria-label="Open Categories Menu" class="p-2 -ml-2 hover:opacity-50 transition-opacity focus:outline-none">
+                    <svg width="20" height="14" viewBox="0 0 20 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <line x1="1" y1="3.5" x2="19" y2="3.5" stroke="#111111" stroke-width="1.35" stroke-linecap="square"/>
+                        <line x1="1" y1="10.5" x2="19" y2="10.5" stroke="#111111" stroke-width="1.35" stroke-linecap="square"/>
+                    </svg>
+                </button>
+                <button onclick="toggleSearchOverlay()" aria-label="Toggle Search Bar" class="p-2 hover:opacity-50 transition-opacity focus:outline-none">
+                    <svg width="19" height="19" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="8.75" cy="8.75" r="6.75" stroke="#111111" stroke-width="1.35"/>
+                        <line x1="13.8" y1="13.8" x2="18.5" y2="18.5" stroke="#111111" stroke-width="1.35" stroke-linecap="round"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Center Logo -->
+            <div class="flex justify-center items-center {% if is_admin %}flex-1 min-w-0{% else %}w-2/4{% endif %}">
+                <a href="{% url 'home' %}" aria-label="DIDDY Home" class="flex flex-col items-center group focus:outline-none">
+                    <div class="flex items-center space-x-2.5">
+                        <svg class="w-5 h-5 sm:w-6 sm:h-6 text-[#111111]" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <rect x="1.5" y="1.5" width="25" height="25" stroke="#111111" stroke-width="1.2"/>
+                            <path d="M9.5 7.5H14C17.866 7.5 20.5 10.134 20.5 14C20.5 17.866 17.866 20.5 14 20.5H9.5V7.5Z" stroke="#111111" stroke-width="1.25"/>
+                            <line x1="12.5" y1="7.5" x2="12.5" y2="20.5" stroke="#111111" stroke-width="1"/>
+                        </svg>
+                        <span class="editorial-serif text-[23px] sm:text-[26px] font-semibold tracking-[0.22em] text-[#111111] leading-none">
+                            DIDDY
+                        </span>
+                    </div>
+                    <span class="micro-track text-[7.5px] sm:text-[8px] uppercase text-neutral-400 mt-1 tracking-[0.28em]">
+                        HOME &amp; LIVING
+                    </span>
+                </a>
+            </div>
+
+            <!-- Right Icons -->
+            <div class="flex items-center justify-end {% if is_admin %}shrink-0 space-x-1 sm:space-x-5{% else %}w-1/4 space-x-4 sm:space-x-7{% endif %}">
+                {% if is_admin %}
+                <!-- Admin only: jump to the admin side -->
+                <a href="{% url 'shop' %}" aria-label="Go to the admin shop"
+                   class="micro-track text-[9px] sm:text-[10px] uppercase font-semibold text-[#111111] border border-[#111111] px-2.5 py-1.5 rounded-sm hover:bg-[#111111] hover:text-white transition-colors">
+                    Shop
+                </a>
+                {% endif %}
+
+<!-- Profile Icon Links Directly to Profile URL -->
+<a href="{% url 'profile' %}" aria-label="Account" class="relative p-2 hover:opacity-50 transition-opacity">
+    <svg width="19" height="19" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="10" cy="6.25" r="3.5" stroke="#111111" stroke-width="1.35"/>
+        <path d="M3.25 17.5C3.25 14.1 6.27 11.75 10 11.75C13.73 11.75 16.75 14.1 16.75 17.5" stroke="#111111" stroke-width="1.35" stroke-linecap="square"/>
+    </svg>
+    {% if unread_notice_count > 0 %}
+    <span id="nav-notice-badge" class="absolute top-0 right-0 min-w-[16px] h-4 px-1 bg-black text-white text-[9px] font-semibold rounded-full flex items-center justify-center">
+        {% if unread_notice_count > 99 %}99+{% else %}{{ unread_notice_count }}{% endif %}
+    </span>
+    {% endif %}
+</a>
+
+                <!-- Cart Icon & Badge Counter -->
+                <a href="{% url 'view_cart' %}" aria-label="Shopping Bag" class="relative p-2 -mr-2 hover:opacity-50 transition-opacity">
+                    <svg width="19" height="19" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="3.25" y="6.25" width="13.5" height="11.5" rx="1.5" stroke="#111111" stroke-width="1.35"/>
+                        <path d="M7 6.25V4.75C7 3.09315 8.34315 1.75 10 1.75C11.6569 1.75 13 3.09315 13 4.75V6.25" stroke="#111111" stroke-width="1.35"/>
+                    </svg>
+                    {% if cart_count > 0 %}
+                    <span id="nav-cart-badge" class="absolute -top-1 -right-1 bg-black text-white text-[9px] font-semibold w-4 h-4 rounded-full flex items-center justify-center transition-transform duration-300">{{ cart_count }}</span>
+                    {% else %}
+                    <span id="nav-cart-badge" class="absolute -top-1 -right-1 bg-black text-white text-[9px] font-semibold w-4 h-4 rounded-full hidden items-center justify-center transition-transform duration-300">0</span>
+                    {% endif %}
+                </a>
+            </div>
+        </div>
+    </nav>
+{% include 'toast.html' with toast_timeout=15000 show_messages=True %}
+    <!-- Monochrome Broadcast Notices Below Header -->
+    {% if broadcast_notices %}
+    <div class="px-5 sm:px-8 pt-4 space-y-2.5">
+        {% for notice in broadcast_notices %}
+        <div class="max-w-4xl mx-auto bg-neutral-50 border border-neutral-200 text-[#111111] px-4 sm:px-5 py-3 rounded-sm flex items-start gap-3">
+            <span class="micro-track text-[9.5px] font-semibold uppercase tracking-[0.18em] bg-[#111111] text-white px-2 py-0.5 mt-0.5 shrink-0">
+                NOTICE
+            </span>
+            <p class="text-xs sm:text-[13px] text-neutral-800 leading-relaxed">
+                {{ notice.notice|capfirst }}
+            </p>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Expandable Search & Price Filter Bar -->
+    <div id="search-overlay" class="{% if not search_query and not min_price and not max_price %}hidden{% endif %} sticky top-[68px] sm:top-[74px] z-20 bg-white/98 backdrop-blur-md border-b border-neutral-100 px-5 sm:px-8 py-4">
+        <form method="GET" action="{% url 'home' %}" class="max-w-4xl mx-auto space-y-4">
+            <div class="flex items-center justify-between gap-3 border-b border-neutral-900 pb-2">
+                <svg class="w-4 h-4 text-neutral-400 shrink-0" viewBox="0 0 20 20" fill="none">
+                    <circle cx="8.75" cy="8.75" r="6.75" stroke="currentColor" stroke-width="1.4"/>
+                    <line x1="13.8" y1="13.8" x2="18.5" y2="18.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                </svg>
+                <input 
+                    name="q" 
+                    type="text" 
+                    value="{{ search_query }}"
+                    placeholder="SEARCH ALL AVAILABLE PRODUCTS..." 
+                    class="w-full text-[11px] sm:text-xs wide-track uppercase py-1 bg-transparent focus:outline-none placeholder:text-neutral-400 text-[#111111]"
+                />
+                <button type="submit" class="text-[11px] micro-track uppercase text-neutral-800 hover:text-black px-2 py-1 shrink-0">FILTER</button>
+                <a href="{% url 'home' %}" class="text-[11px] micro-track uppercase text-neutral-400 hover:text-black px-2 py-1 shrink-0">&times;</a>
+            </div>
+
+            <!-- Price Range Inputs -->
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-1">
+                <div class="flex items-center gap-3 w-full sm:w-auto">
+                    <span class="micro-track text-[10px] uppercase text-neutral-500">PRICE RANGE (₦):</span>
+                    <input type="number" name="min_price" value="{{ min_price }}" placeholder="Min" class="w-24 border border-neutral-200 px-2.5 py-1.5 text-xs focus:border-black focus:outline-none">
+                    <span class="text-neutral-400">—</span>
+                    <input type="number" name="max_price" value="{{ max_price }}" placeholder="Max" class="w-24 border border-neutral-200 px-2.5 py-1.5 text-xs focus:border-black focus:outline-none">
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="submit" class="bg-[#111111] text-white px-4 py-1.5 text-[10px] wide-track uppercase hover:bg-neutral-800 transition-colors">APPLY RANGE</button>
+                    <a href="{% url 'home' %}" class="border border-neutral-200 px-3 py-1.5 text-[10px] wide-track uppercase text-neutral-600 hover:text-black">RESET</a>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Page Content Injected Here -->
+    {% block content %}{% endblock %}
+
+<!-- Floating WhatsApp Button (store number only) -->
+{% if store_info.whatsapp_digits %}
+<a href="https://wa.me/{{ store_info.whatsapp_digits }}" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp" class="fixed bottom-6 right-6 z-40 bg-[#25D366] text-white p-3.5 rounded-full shadow-lg hover:scale-110 transition-transform flex items-center justify-center">
+    <i class="fa-brands fa-whatsapp text-2xl"></i>
+</a>
+{% endif %}
+
+    <!-- Clean Minimalist Footer -->
+    <footer class="border-t border-neutral-100 py-16 px-5 sm:px-8 mt-16 bg-white">
+        <div class="max-w-6xl mx-auto space-y-10">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-8 text-center sm:text-left">
+                <!-- Location -->
+                <div class="space-y-1.5">
+                    <p class="micro-track text-[9.5px] uppercase text-neutral-400">LOCATION</p>
+                    <p class="text-xs text-neutral-700 leading-relaxed">
+                        {% if store_info.address %}{{ store_info.address }}{% else %}Store address coming soon{% endif %}
+                    </p>
+                </div>
+
+                <!-- Hours -->
+                <div class="space-y-1.5">
+                    <p class="micro-track text-[9.5px] uppercase text-neutral-400">HOURS</p>
+                    <p class="text-xs text-neutral-700 leading-relaxed">
+                        {% if store_info.working_days %}{{ store_info.working_days }} &bull; {% endif %}
+                        {% if store_info.opens_at or store_info.closes_at %}
+                            Opens {{ store_info.opens_at|default:"—" }} &ndash; Closes {{ store_info.closes_at|default:"—" }}
+                        {% else %}
+                            Hours coming soon
+                        {% endif %}
+                    </p>
+                </div>
+
+                <!-- Call, Gmail & Socials -->
+                <div class="space-y-2">
+                    <p class="micro-track text-[9.5px] uppercase text-neutral-400">CONTACT &amp; SOCIALS</p>
+                    <div class="flex flex-col sm:items-start items-center gap-2">
+                        {% if store_info.phone_number %}
+                        <a href="tel:{{ store_info.phone_number }}" class="text-xs text-neutral-800 hover:opacity-55 transition-opacity">
+                            Call {{ store_info.phone_number }}
+                        </a>
+                        {% endif %}
+                        {% if store_info.gmail %}
+                        <a href="mailto:{{ store_info.gmail }}" class="text-xs text-neutral-800 hover:opacity-55 transition-opacity break-all">
+                            {{ store_info.gmail }}
+                        </a>
+                        {% endif %}
+                        <div class="flex items-center justify-center sm:justify-start gap-4 text-xs text-neutral-700 pt-0.5">
+                            {% if store_info.instagram_url %}
+                            <a href="{{ store_info.instagram_url }}" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="hover:opacity-50 transition-opacity">
+                                <i class="fa-brands fa-instagram"></i>
+                            </a>
+                            {% endif %}
+                            {% if store_info.tiktok_url %}
+                            <a href="{{ store_info.tiktok_url }}" target="_blank" rel="noopener noreferrer" aria-label="TikTok" class="hover:opacity-50 transition-opacity">
+                                <i class="fa-brands fa-tiktok"></i>
+                            </a>
+                            {% endif %}
+                            {% if store_info.x_url %}
+                            <a href="{{ store_info.x_url }}" target="_blank" rel="noopener noreferrer" aria-label="X" class="hover:opacity-50 transition-opacity">
+                                <i class="fa-brands fa-x-twitter"></i>
+                            </a>
+                            {% endif %}
+                            {% if store_info.facebook_url %}
+                            <a href="{{ store_info.facebook_url }}" target="_blank" rel="noopener noreferrer" aria-label="Facebook" class="hover:opacity-50 transition-opacity">
+                                <i class="fa-brands fa-facebook-f"></i>
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-6 border-t border-neutral-100 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-2">
+                    <span class="editorial-serif text-base font-semibold tracking-[0.2em]">{{ store_info.store_name|default:"DIDDY" }}</span>
+                    <span class="text-neutral-300">|</span>
+                    <a href="{% url 'track_order' %}" class="micro-track text-[10px] uppercase text-neutral-700 hover:text-black underline underline-offset-4 transition-colors">
+                        TRACK ORDER
+                    </a>
+                </div>
+                <a href="https://tiwos.netlify.app/" target="_blank" rel="noopener noreferrer" class="micro-track text-[10px] uppercase text-neutral-500 hover:text-black transition-colors">
+                    CODED BY T.I.W.O
+                </a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Left Menu Drawer -->
+    <div id="menu-drawer-backdrop" onclick="toggleMenuDrawer(false)" class="hidden fixed inset-0 bg-black/25 z-40 drawer-backdrop"></div>
+    <aside id="menu-drawer" class="fixed top-0 left-0 h-full w-[82%] max-w-[340px] bg-white z-50 transform -translate-x-full drawer-panel-left flex flex-col justify-between p-7">
+        <div>
+            <div class="flex items-center justify-between pb-7 border-b border-neutral-100">
+                <span class="editorial-serif text-lg font-semibold tracking-[0.2em]">DIDDY</span>
+                <button onclick="toggleMenuDrawer(false)" class="p-1 text-[11px] wide-track uppercase text-neutral-500 hover:text-black">CLOSE</button>
+            </div>
+            <ul class="mt-8 space-y-6">
+                <li><a href="{% url 'home' %}" class="wide-track text-[12.5px] uppercase hover:opacity-50">ALL COLLECTIONS</a></li>
+                {% for cat in categories_data %}
+                <li><a href="{% url 'category' category_name=cat.slug %}" class="wide-track text-[12.5px] uppercase hover:opacity-50">{{ cat.name }}</a></li>
+                {% endfor %}
+                <li><a href="{% url 'track_order' %}" class="wide-track text-[12.5px] uppercase hover:opacity-50">TRACK ORDER</a></li>
+            </ul>
+        </div>
+        <div class="space-y-1.5">
+            <p class="micro-track text-[10px] uppercase text-neutral-800">DIRECT SOURCING &amp; RETAIL</p>
+            <p class="text-[11px] text-neutral-400 leading-relaxed">{{ store_info.address|default:"Lagos & Worldwide Dispatch." }}</p>
+        </div>
+    </aside>
+
+    <!-- UNIVERSAL PRODUCT SELECTION & ADD-TO-CART MODAL -->
+    <div id="quick-cart-modal" onclick="if (event.target === this) closeQuickCartModal()" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm transition-opacity duration-200">
+        <div id="quick-cart-modal-box" class="bg-white w-full max-w-md rounded-sm shadow-2xl overflow-hidden transform transition-all duration-300 scale-95 opacity-0 p-6 space-y-6 relative">
+            <!-- Close Button -->
+            <button type="button" onclick="closeQuickCartModal()" aria-label="Close Modal" class="absolute top-4 right-4 text-neutral-400 hover:text-black p-2 transition-colors">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+
+            <!-- 1. Product Information Header -->
+            <div class="flex items-center space-x-4 pb-4 border-b border-neutral-100">
+                <img id="modal-product-img" src="" alt="Product Image" class="w-16 h-20 object-cover rounded bg-neutral-100">
+                <div class="pr-6">
+                    <h3 id="modal-product-name" class="text-sm font-semibold text-neutral-900"></h3>
+                    <p id="modal-product-price" class="text-xs font-medium text-neutral-700 mt-1"></p>
+                </div>
+            </div>
+
+            <!-- Modal Form Content -->
+            <form id="quick-cart-form" onsubmit="submitQuickAddToCart(event)" class="space-y-5">
+                <input type="hidden" id="modal-product-id" name="product_id">
+
+                <!-- 2. Variations Section (Dynamically populated) -->
+                <div id="modal-variations-container" class="space-y-4">
+                    <!-- Size Selection -->
+                    <div id="modal-size-group" class="hidden">
+                        <label class="block text-[10px] wide-track uppercase text-neutral-500 mb-2">Select Size</label>
+                        <div id="modal-sizes-list" class="flex flex-wrap gap-2"></div>
+                        <input type="hidden" id="selected-size" name="size">
+                    </div>
+
+                    <!-- Color Selection -->
+                    <div id="modal-color-group" class="hidden">
+                        <label class="block text-[10px] wide-track uppercase text-neutral-500 mb-2">Select Color</label>
+                        <div id="modal-colors-list" class="flex flex-wrap gap-2"></div>
+                        <input type="hidden" id="selected-color" name="color">
+                    </div>
+                </div>
+
+                <!-- 3. Quantity Selector -->
+                <div>
+                    <label class="block text-[10px] wide-track uppercase text-neutral-500 mb-2">Quantity</label>
+                    <div class="flex items-center border border-neutral-200 w-32 rounded">
+                        <button type="button" onclick="adjustModalQty(-1)" class="px-3 py-2 text-neutral-600 hover:text-black focus:outline-none">-</button>
+                        <input type="number" id="modal-quantity" name="quantity" value="1" min="1" readonly class="w-full text-center text-xs font-medium focus:outline-none bg-transparent">
+                        <button type="button" onclick="adjustModalQty(1)" class="px-3 py-2 text-neutral-600 hover:text-black focus:outline-none">+</button>
+                    </div>
+                </div>
+
+                <!-- 4. Confirm Add to Cart Button -->
+                <button type="submit" id="modal-submit-btn" class="w-full bg-[#111111] text-white py-3 text-xs wide-track uppercase hover:bg-neutral-800 transition-colors flex items-center justify-center cursor-pointer">
+                    ADD TO BAG
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION CONTAINER (cart / quick-add feedback) -->
+    <div id="toast-container" class="fixed top-6 right-5 sm:right-8 z-[60] flex flex-col gap-3 pointer-events-none max-w-[90vw] sm:max-w-sm w-full"></div>
+
+    <!-- Shared UI Controllers & Modal Script Logic -->
+    <script>
+        function toggleMenuDrawer(open) {
+            const drawer = document.getElementById('menu-drawer');
+            const backdrop = document.getElementById('menu-drawer-backdrop');
+            if (open) {
+                drawer.classList.remove('-translate-x-full');
+                backdrop.classList.remove('hidden');
+            } else {
+                drawer.classList.add('-translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+        }
+
+        function toggleSearchOverlay() {
+            const searchOverlay = document.getElementById('search-overlay');
+            searchOverlay.classList.toggle('hidden');
+            if (!searchOverlay.classList.contains('hidden')) {
+                searchOverlay.querySelector('input').focus();
+            }
+        }
+
+        // Global Modal State Variables
+        let currentMaxStock = 99;
+        let productVariantsData = { sizes: [], colors: [] };
+
+        function handleQuickAddToCart(button) {
+            const productId = button.getAttribute('data-product-id');
+            const productName = button.getAttribute('data-product-name');
+            const productPrice = button.getAttribute('data-product-price');
+
+
+            const limitAttr = parseInt(button.getAttribute('data-product-limit'));
+            currentMaxStock = isNaN(limitAttr) ? 99 : limitAttr;
+
+            // Safety net: never open the modal for a sold-out product
+            if (currentMaxStock <= 0) {
+                showStoreToast('Sold Out', 'This product is currently unavailable.', 'error');
+                return;
+            }
+            
+            // Get image from parent card structure
+            const card = button.closest('.group');
+            const imgEl = card ? card.querySelector('img') : null;
+            const imgSrc = imgEl ? imgEl.src : '';
+
+            // Populate Modal Info
+            document.getElementById('modal-product-id').value = productId;
+            document.getElementById('modal-product-name').textContent = productName;
+            document.getElementById('modal-product-price').textContent = productPrice;
+            document.getElementById('modal-product-img').src = imgSrc;
+            document.getElementById('modal-quantity').value = 1;
+
+            // Load Embedded Variants JSON
+            const jsonScript = document.getElementById(`variants-data-${productId}`);
+            if (jsonScript) {
+                try {
+                    productVariantsData = JSON.parse(jsonScript.textContent);
+                } catch (e) {
+                    productVariantsData = { sizes: [], colors: [] };
+                }
+            } else {
+                productVariantsData = { sizes: [], colors: [] };
+            }
+
+            setupModalVariations();
+
+            // Open Modal with Smooth Entrance Animation
+            const modal = document.getElementById('quick-cart-modal');
+            const modalBox = document.getElementById('quick-cart-modal-box');
+            modal.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                modalBox.classList.remove('scale-95', 'opacity-0');
+                modalBox.classList.add('scale-100', 'opacity-100');
+            });
+        }
+
+        function closeQuickCartModal() {
+            const modal = document.getElementById('quick-cart-modal');
+            const modalBox = document.getElementById('quick-cart-modal-box');
+            modalBox.classList.remove('scale-100', 'opacity-100');
+            modalBox.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 200);
+        }
+
+        function setupModalVariations() {
+            const variationsContainer = document.getElementById('modal-variations-container');
+            const sizeGroup = document.getElementById('modal-size-group');
+            const sizesList = document.getElementById('modal-sizes-list');
+            const selectedSizeInput = document.getElementById('selected-size');
+
+            const colorGroup = document.getElementById('modal-color-group');
+            const colorsList = document.getElementById('modal-colors-list');
+            const selectedColorInput = document.getElementById('selected-color');
+
+            sizesList.innerHTML = '';
+            colorsList.innerHTML = '';
+            selectedSizeInput.value = '';
+            selectedColorInput.value = '';
+
+            const hasSizes = productVariantsData.sizes && productVariantsData.sizes.length > 0;
+            const hasStandaloneColors = productVariantsData.colors && productVariantsData.colors.length > 0;
+
+            // 1. Setup Sizes if available
+            if (hasSizes) {
+                sizeGroup.classList.remove('hidden');
+                productVariantsData.sizes.forEach((sv, index) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `px-3 py-1.5 text-xs border border-neutral-200 rounded hover:border-black transition-colors cursor-pointer ${index === 0 ? 'border-black font-semibold bg-neutral-50' : ''}`;
+                    btn.textContent = sv.size;
+                    btn.onclick = () => {
+                        sizesList.querySelectorAll('button').forEach(b => b.classList.remove('border-black', 'font-semibold', 'bg-neutral-50'));
+                        btn.classList.add('border-black', 'font-semibold', 'bg-neutral-50');
+                        selectedSizeInput.value = sv.size;
+                        updateColorsForSize(sv.size);
+                    };
+                    sizesList.appendChild(btn);
+                    if (index === 0) selectedSizeInput.value = sv.size;
+                });
+                updateColorsForSize(productVariantsData.sizes[0].size);
+            } else {
+                sizeGroup.classList.add('hidden');
+            }
+
+            // 2. Setup Standalone Colors if no size variants but colors exist
+            if (!hasSizes && hasStandaloneColors) {
+                colorGroup.classList.remove('hidden');
+                productVariantsData.colors.forEach((col, index) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `px-3 py-1.5 text-xs border border-neutral-200 rounded hover:border-black transition-colors cursor-pointer ${index === 0 ? 'border-black font-semibold bg-neutral-50' : ''}`;
+                    btn.textContent = col;
+                    btn.onclick = () => {
+                        colorsList.querySelectorAll('button').forEach(b => b.classList.remove('border-black', 'font-semibold', 'bg-neutral-50'));
+                        btn.classList.add('border-black', 'font-semibold', 'bg-neutral-50');
+                        selectedColorInput.value = col;
+                    };
+                    colorsList.appendChild(btn);
+                    if (index === 0) selectedColorInput.value = col;
+                });
+            } else if (!hasSizes) {
+                colorGroup.classList.add('hidden');
+            }
+
+            // Hide container spacing if neither section is visible
+            if (sizeGroup.classList.contains('hidden') && colorGroup.classList.contains('hidden')) {
+                variationsContainer.classList.add('hidden');
+            } else {
+                variationsContainer.classList.remove('hidden');
+            }
+        }
+
+        function updateColorsForSize(selectedSize) {
+            const colorGroup = document.getElementById('modal-color-group');
+            const colorsList = document.getElementById('modal-colors-list');
+            const selectedColorInput = document.getElementById('selected-color');
+            colorsList.innerHTML = '';
+            selectedColorInput.value = '';
+
+            const foundSizeObj = productVariantsData.sizes.find(s => s.size === selectedSize);
+            if (foundSizeObj && foundSizeObj.colors && foundSizeObj.colors.length > 0) {
+                colorGroup.classList.remove('hidden');
+                foundSizeObj.colors.forEach((col, index) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `px-3 py-1.5 text-xs border border-neutral-200 rounded hover:border-black transition-colors cursor-pointer ${index === 0 ? 'border-black font-semibold bg-neutral-50' : ''}`;
+                    btn.textContent = col;
+                    btn.onclick = () => {
+                        colorsList.querySelectorAll('button').forEach(b => b.classList.remove('border-black', 'font-semibold', 'bg-neutral-50'));
+                        btn.classList.add('border-black', 'font-semibold', 'bg-neutral-50');
+                        selectedColorInput.value = col;
+                    };
+                    colorsList.appendChild(btn);
+                    if (index === 0) selectedColorInput.value = col;
+                });
+            } else {
+                colorGroup.classList.add('hidden');
+            }
+        }
+
+        function adjustModalQty(change) {
+            const qtyInput = document.getElementById('modal-quantity');
+            let currentQty = parseInt(qtyInput.value) || 1;
+            let newQty = currentQty + change;
+            if (newQty < 1) newQty = 1;
+            if (newQty > currentMaxStock) newQty = currentMaxStock;
+            qtyInput.value = newQty;
+        }
+
+        function submitQuickAddToCart(event) {
+            event.preventDefault();
+            const productId = document.getElementById('modal-product-id').value;
+            const productName = document.getElementById('modal-product-name').textContent;
+            const quantity = document.getElementById('modal-quantity').value;
+            const size = document.getElementById('selected-size').value || null;
+            const color = document.getElementById('selected-color').value || null;
+
+            const submitBtn = document.getElementById('modal-submit-btn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'ADDING...';
+
+            fetch(`/cart/add/${productId}/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({ quantity: quantity, size: size, color: color })
+            })
+            .then(response => response.json().then(data => ({ status: response.status, body: data })))
+            .then(res => {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'ADD TO BAG';
+
+                if (res.status === 200 && res.body.success) {
+                    closeQuickCartModal();
+                    updateNavbarCartCount();
+
+                    const detail = [size, color].filter(Boolean).join(' · ');
+                    const subtext = detail ? `${productName} (${detail}) × ${quantity}` : `${productName} × ${quantity}`;
+                    showStoreToast(res.body.message || 'Added to Bag', subtext, 'success');
+                } else {
+                    showStoreToast('Unable to Add', res.body.message || 'Could not add product to cart. Please try again.', 'error');
+                }
+            })
+            .catch(error => {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'ADD TO BAG';
+                console.error('Error:', error);
+                showStoreToast('Connection Error', 'An unexpected error occurred. Please try again.', 'error');
+            });
+        }
+
+        function showStoreToast(title, subtitle = '', type = 'success') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const isSuccess = type === 'success';
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto relative overflow-hidden bg-white border ${
+                isSuccess ? 'border-neutral-200' : 'border-red-200'
+            } shadow-[0_14px_34px_rgba(0,0,0,0.12)] rounded-sm p-4 flex items-start gap-3.5 transform transition-all duration-300 ease-out translate-x-8 opacity-0`;
+
+            const iconHtml = isSuccess
+                ? `<div class="w-6 h-6 rounded-full bg-[#111111] text-white flex items-center justify-center shrink-0 mt-0.5">
+                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                   </div>`
+                : `<div class="w-6 h-6 rounded-full bg-red-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                   </div>`;
+
+            toast.innerHTML = `
+                ${iconHtml}
+                <div class="flex-1 min-w-0">
+                    <p class="micro-track text-[10.5px] uppercase font-semibold ${isSuccess ? 'text-[#111111]' : 'text-red-600'}">${title}</p>
+                    ${subtitle ? `<p class="text-xs text-neutral-500 mt-0.5 truncate">${subtitle}</p>` : ''}
+                </div>
+                <button type="button" aria-label="Dismiss notification" class="text-neutral-400 hover:text-black p-0.5 transition-colors">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                </button>
+                <div class="absolute bottom-0 left-0 h-[2px] w-full ${isSuccess ? 'bg-[#111111]' : 'bg-red-600'} origin-left" style="animation: toastProgress 3.6s linear forwards;"></div>
+            `;
+
+            const dismiss = () => {
+                toast.classList.add('translate-x-8', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            };
+
+            toast.querySelector('button').onclick = dismiss;
+            container.appendChild(toast);
+
+            // Slide & fade in
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-x-8', 'opacity-0');
+                toast.classList.add('translate-x-0', 'opacity-100');
+            });
+
+            // Auto dismiss after 3.6s
+            setTimeout(dismiss, 3600);
+        }
+
+        function updateNavbarCartCount() {
+            fetch('/cart-count-api/')
+            .then(res => res.json())
+            .then(data => {
+                const badge = document.getElementById('nav-cart-badge');
+                if (badge && data.count !== undefined) {
+                    if (data.count > 0) {
+                        badge.textContent = data.count;
+                        badge.classList.remove('hidden');
+                        badge.classList.add('flex', 'scale-125');
+                        setTimeout(() => badge.classList.remove('scale-125'), 250);
+                    } else {
+                        badge.classList.add('hidden');
+                        badge.classList.remove('flex');
+                    }
+                }
+            }).catch(() => {
+                const badge = document.getElementById('nav-cart-badge');
+                if (badge) {
+                    let current = parseInt(badge.textContent) || 0;
+                    badge.textContent = current + 1;
+                    badge.classList.remove('hidden');
+                    badge.classList.add('flex', 'scale-125');
+                    setTimeout(() => badge.classList.remove('scale-125'), 250);
+                }
+            });
+        }
+
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        // Allow closing modal with Escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const modal = document.getElementById('quick-cart-modal');
+                if (modal && !modal.classList.contains('hidden')) {
+                    closeQuickCartModal();
+                }
+            }
+        });
+    </script>
+
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,878 @@
+{% extends 'admin_home.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}Customers &amp; Coupons — Admin{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    .field {
+        width: 100%;
+        border: 1px solid #e5e5e5;
+        background-color: #ffffff;
+        color: #111111;
+        font-size: 13px;
+        padding: 11px 14px;
+        border-radius: 2px;
+        outline: none;
+        transition: border-color 0.2s ease;
+    }
+    .field:focus {
+        border-color: #111111;
+    }
+    .field::placeholder {
+        color: #9ca3af;
+    }
+    .field:disabled {
+        background-color: #f7f7f6;
+        color: #a3a3a3;
+        cursor: not-allowed;
+    }
+
+    .filter-btn {
+        border: 1px solid #e5e5e5;
+        background-color: #ffffff;
+        color: #525252;
+        padding: 9px 14px;
+        border-radius: 2px;
+        font-family: 'Archivo', 'Inter', sans-serif;
+        font-size: 10px;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .filter-btn:hover {
+        border-color: #111111;
+        color: #111111;
+    }
+    .filter-btn.active {
+        background-color: #111111;
+        border-color: #111111;
+        color: #ffffff;
+    }
+
+    .discount-proxy-wrap {
+        position: relative;
+        width: 100%;
+    }
+    .discount-proxy-display {
+        width: 100%;
+        border: 1px solid #e5e5e5;
+        background-color: #ffffff;
+        color: #111111;
+        font-size: 13px;
+        padding: 11px 14px;
+        border-radius: 2px;
+        pointer-events: none;
+        transition: border-color 0.2s ease;
+    }
+    .discount-proxy-input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: text;
+        font-size: 13px;
+        padding: 11px 14px;
+    }
+    .discount-proxy-input:disabled {
+        cursor: not-allowed;
+    }
+    .discount-proxy-wrap:focus-within .discount-proxy-display {
+        border-color: #111111;
+    }
+
+    .modal-overlay.visible {
+        display: flex;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-14">
+
+    <!-- Page Header -->
+    <div class="pb-5 border-b border-neutral-100">
+        <p class="micro-track text-[10px] uppercase text-neutral-400 mb-1">ADMIN &bull; CUSTOMERS</p>
+        <h1 class="editorial-serif text-3xl sm:text-4xl font-semibold tracking-[0.06em] text-[#111111]">
+            Customer Overview
+        </h1>
+    </div>
+
+    <!-- Summary Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <button type="button" id="customer-counter"
+                class="text-left border border-neutral-200 bg-white rounded-sm p-6 space-y-3 hover:border-[#111111] transition-colors cursor-pointer">
+            <p class="micro-track text-[10px] uppercase text-neutral-500">Registered Customers</p>
+            <p class="editorial-serif text-4xl font-semibold text-[#111111] leading-none">{{ customer_count }}</p>
+            <p class="micro-track text-[9.5px] uppercase text-neutral-400">Filter customers &rarr;</p>
+        </button>
+
+        <button type="button" id="guest-customer-counter"
+                class="text-left border border-neutral-200 bg-white rounded-sm p-6 space-y-3 hover:border-[#111111] transition-colors cursor-pointer">
+            <p class="micro-track text-[10px] uppercase text-neutral-500">Guest Customers</p>
+            <p class="editorial-serif text-4xl font-semibold text-[#111111] leading-none">{{ guest_customer_count }}</p>
+            <p class="micro-track text-[9.5px] uppercase text-neutral-400">Filter guests &rarr;</p>
+        </button>
+    </section>
+
+    <!-- Customers and Guests Table -->
+    <section id="customer-list-section" class="space-y-5">
+        <h2 class="wide-track text-xs uppercase font-semibold text-[#111111]">CUSTOMERS AND GUESTS</h2>
+
+        <div class="border border-neutral-200 bg-white rounded-sm p-5 sm:p-8 space-y-6">
+            <div class="space-y-4">
+                <input type="text" id="search-input" placeholder="Search by name, email, or phone..." class="field">
+                <div class="filter-buttons flex flex-wrap gap-2">
+                    <button type="button" id="filter-all" class="filter-btn active">All</button>
+                    <button type="button" id="filter-customer" class="filter-btn">Customers</button>
+                    <button type="button" id="filter-guest" class="filter-btn">Guests</button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full min-w-[700px] text-left border-collapse">
+                    <thead>
+                        <tr>
+                            <th class="py-3 pr-4 micro-track text-[10px] uppercase font-medium text-neutral-500 border-b border-neutral-200 whitespace-nowrap">Name</th>
+                            <th class="py-3 px-4 micro-track text-[10px] uppercase font-medium text-neutral-500 border-b border-neutral-200 whitespace-nowrap">Email</th>
+                            <th class="py-3 px-4 micro-track text-[10px] uppercase font-medium text-neutral-500 border-b border-neutral-200 whitespace-nowrap">Phone</th>
+                            <th class="py-3 px-4 micro-track text-[10px] uppercase font-medium text-neutral-500 border-b border-neutral-200 whitespace-nowrap">Orders</th>
+                            <th class="py-3 px-4 micro-track text-[10px] uppercase font-medium text-neutral-500 border-b border-neutral-200 whitespace-nowrap">Total Spent</th>
+                            <th class="py-3 px-4 micro-track text-[10px] uppercase font-medium text-neutral-500 border-b border-neutral-200 whitespace-nowrap">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="customer-table-body">
+                        <tr>
+                            <td colspan="6" class="py-8 text-center text-xs text-neutral-400">Loading data...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <p id="no-results-message" class="hidden text-center text-xs text-neutral-500 py-6">
+                No customers or guests found.
+            </p>
+
+            <div class="hidden text-center">
+                <button type="button" id="see-more-btn"
+                        class="border border-[#111111] text-[#111111] px-6 py-3 text-[10px] wide-track uppercase hover:bg-[#111111] hover:text-white transition-colors rounded-sm cursor-pointer">
+                    See More
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Coupon Management -->
+    <section class="space-y-5">
+        <div class="pb-2">
+            <p class="micro-track text-[10px] uppercase text-neutral-400 mb-1">PROMOTIONS</p>
+            <h2 class="wide-track text-xs uppercase font-semibold text-[#111111]">COUPON MANAGEMENT</h2>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+
+            <!-- Create New Coupon -->
+            <div class="border border-neutral-200 bg-white rounded-sm p-5 sm:p-8 space-y-6">
+                <h3 class="wide-track text-xs uppercase font-semibold text-[#111111] pb-3 border-b border-neutral-100">
+                    CREATE NEW COUPON
+                </h3>
+
+                <form id="couponForm" class="space-y-5">
+                    <div>
+                        <label for="couponName" class="block micro-track text-[10px] uppercase text-neutral-500 mb-2">
+                            Coupon Name
+                        </label>
+                        <div class="flex flex-col sm:flex-row gap-2.5">
+                            <input type="text" id="couponName" name="couponName" required readonly placeholder="Click Generate Code" class="field">
+                            <button type="button" id="generateCodeBtn"
+                                    class="shrink-0 border border-[#111111] bg-white text-[#111111] px-4 py-2.5 rounded-sm micro-track text-[10px] uppercase font-medium hover:bg-[#111111] hover:text-white transition-colors cursor-pointer">
+                                Generate Code
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="percentageDiscount" class="block micro-track text-[10px] uppercase text-neutral-500 mb-2">
+                                Percentage Discount
+                            </label>
+                            <div class="discount-proxy-wrap">
+                                <input type="text" id="percentageDiscountDisplay" class="discount-proxy-display" placeholder="0%" readonly tabindex="-1">
+                                <input type="number" id="percentageDiscount" name="percentageDiscount" min="0" max="100" class="discount-proxy-input">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="normalPriceDiscount" class="block micro-track text-[10px] uppercase text-neutral-500 mb-2">
+                                Normal Price Discount
+                            </label>
+                            <div class="discount-proxy-wrap">
+                                <input type="text" id="normalPriceDiscountDisplay" class="discount-proxy-display" placeholder="₦0" readonly tabindex="-1">
+                                <input type="number" id="normalPriceDiscount" name="normalPriceDiscount" min="0" class="discount-proxy-input">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="expiryDate" class="block micro-track text-[10px] uppercase text-neutral-500 mb-2">
+                            Expiry Date (Optional)
+                        </label>
+                        <input type="date" id="expiryDate" name="expiryDate" class="field">
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+                        <button type="button" id="sendToButton"
+                                class="border border-neutral-300 bg-white text-[#111111] px-5 py-3 rounded-sm micro-track text-[10px] uppercase font-medium hover:border-[#111111] transition-colors cursor-pointer">
+                            Send To
+                        </button>
+                        <button type="submit"
+                                class="bg-[#111111] text-white px-6 py-3 rounded-sm micro-track text-[10px] uppercase font-medium hover:bg-neutral-800 transition-colors cursor-pointer">
+                            Save Coupon
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Send Coupon To Email -->
+                <div id="sendToSection" class="hidden pt-5 border-t border-neutral-100 space-y-3">
+                    <h4 class="micro-track text-[10px] uppercase font-semibold text-[#111111]">SEND COUPON TO EMAIL</h4>
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <input type="email" id="emailInput" placeholder="Enter recipient email" class="field">
+                        <button type="button" id="sendEmailButton"
+                                class="shrink-0 bg-[#111111] text-white px-5 py-3 rounded-sm micro-track text-[10px] uppercase font-medium hover:bg-neutral-800 transition-colors cursor-pointer">
+                            Send Email
+                        </button>
+                    </div>
+                </div>
+
+                <div id="emailMessage" class="message hidden text-xs py-2.5 px-3.5 rounded-sm border"></div>
+                <div id="formMessage" class="message hidden text-xs py-2.5 px-3.5 rounded-sm border"></div>
+            </div>
+
+            <!-- Existing Coupons -->
+            <div class="border border-neutral-200 bg-white rounded-sm p-5 sm:p-8 space-y-6">
+                <h3 class="wide-track text-xs uppercase font-semibold text-[#111111] pb-3 border-b border-neutral-100">
+                    EXISTING COUPONS
+                </h3>
+
+                <div id="couponList" class="space-y-3">
+                    <p id="noCouponsMessage" class="text-xs text-neutral-400 py-6 text-center">
+                        No coupons yet. Create one on the left.
+                    </p>
+                </div>
+
+                <div id="seeMorecontainers" class="hidden pt-2 text-center">
+                    <button type="button" id="couponSeeMoreBtn"
+                            class="border border-[#111111] text-[#111111] px-5 py-2.5 text-[10px] wide-track uppercase hover:bg-[#111111] hover:text-white transition-colors rounded-sm cursor-pointer">
+                        See More
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Spending Charts -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="border border-neutral-200 bg-white rounded-sm p-6 sm:p-8">
+            <h2 class="wide-track text-xs uppercase font-semibold text-[#111111] mb-1">TOP SPENDING CUSTOMERS</h2>
+            <p class="micro-track text-[9.5px] uppercase text-neutral-400 mb-6">By total spend</p>
+            <div class="relative h-72">
+                <canvas id="productPieChart"></canvas>
+            </div>
+        </div>
+
+        <div class="border border-neutral-200 bg-white rounded-sm p-6 sm:p-8">
+            <h2 class="wide-track text-xs uppercase font-semibold text-[#111111] mb-1">TOP SPENDING GUEST</h2>
+            <p class="micro-track text-[9.5px] uppercase text-neutral-400 mb-6">By total spend</p>
+            <div class="relative h-72">
+                <canvas id="stockBarChart"></canvas>
+            </div>
+        </div>
+    </section>
+
+</div>
+
+<!-- Confirmation Modal -->
+<div id="customModalOverlay" class="modal-overlay hidden fixed inset-0 z-50 bg-black/50 justify-center items-center px-4">
+    <div class="bg-white border border-neutral-200 rounded-sm p-6 sm:p-7 max-w-sm w-full text-center space-y-6">
+        <p id="modalMessage" class="text-xs sm:text-sm text-[#111111] leading-relaxed"></p>
+        <div class="flex justify-center gap-3">
+            <button type="button" id="modalConfirmBtn"
+                    class="bg-[#111111] text-white px-5 py-2.5 rounded-sm micro-track text-[10px] uppercase font-medium hover:bg-neutral-800 transition-colors cursor-pointer">
+                Confirm
+            </button>
+            <button type="button" id="modalCancelBtn"
+                    class="border border-neutral-200 bg-white text-neutral-700 px-5 py-2.5 rounded-sm micro-track text-[10px] uppercase font-medium hover:border-[#111111] hover:text-[#111111] transition-colors cursor-pointer">
+                Cancel
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        let couponsData = [];
+        let currentPage = 0;
+        const couponsPerPage = 5;
+
+        const couponForm = document.getElementById('couponForm');
+        const couponNameInput = document.getElementById('couponName');
+        const percentageDiscountInput = document.getElementById('percentageDiscount');
+        const percentageDiscountDisplay = document.getElementById('percentageDiscountDisplay');
+        const normalPriceDiscountInput = document.getElementById('normalPriceDiscount');
+        const normalPriceDiscountDisplay = document.getElementById('normalPriceDiscountDisplay');
+        const expiryDateInput = document.getElementById('expiryDate');
+        const formMessage = document.getElementById('formMessage');
+        const couponList = document.getElementById('couponList');
+        const generateCodeBtn = document.getElementById('generateCodeBtn');
+        const couponSeeMoreBtn = document.getElementById('couponSeeMoreBtn');
+        const seeMorecontainers = document.getElementById('seeMorecontainers');
+
+        const sendToButton = document.getElementById('sendToButton');
+        const emailInput = document.getElementById('emailInput');
+        const sendEmailButton = document.getElementById('sendEmailButton');
+        const emailMessage = document.getElementById('emailMessage');
+        const sendToSection = document.getElementById('sendToSection');
+
+        const customModalOverlay = document.getElementById('customModalOverlay');
+        const modalMessage = document.getElementById('modalMessage');
+        const modalConfirmBtn = document.getElementById('modalConfirmBtn');
+        const modalCancelBtn = document.getElementById('modalCancelBtn');
+
+        let resolveModalPromise;
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str == null ? '' : str;
+            return div.innerHTML;
+        }
+
+        function showMessage(container, text, type) {
+            container.textContent = text;
+            container.className = 'message text-xs py-2.5 px-3.5 rounded-sm border ' + (
+                type === 'success'
+                    ? 'border-[#111111] bg-neutral-50 text-[#111111]'
+                    : 'border-[#111111] bg-[#111111] text-white'
+            );
+            setTimeout(() => {
+                container.classList.add('hidden');
+            }, 5000);
+        }
+
+        function showCustomModal(message) {
+            modalMessage.textContent = message;
+            customModalOverlay.classList.remove('hidden');
+            customModalOverlay.classList.add('visible');
+            return new Promise(resolve => {
+                resolveModalPromise = resolve;
+            });
+        }
+
+        modalConfirmBtn.addEventListener('click', () => {
+            customModalOverlay.classList.remove('visible');
+            customModalOverlay.classList.add('hidden');
+            if (resolveModalPromise) resolveModalPromise(true);
+        });
+
+        modalCancelBtn.addEventListener('click', () => {
+            customModalOverlay.classList.remove('visible');
+            customModalOverlay.classList.add('hidden');
+            if (resolveModalPromise) resolveModalPromise(false);
+        });
+
+        function getCSRFToken() {
+            const name = 'csrftoken';
+            const cookieValue = document.cookie
+                .split('; ')
+                .find(row => row.startsWith(name + '='));
+            return cookieValue ? decodeURIComponent(cookieValue.split('=')[1]) : '';
+        }
+
+        function generateCouponCode() {
+            const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            const digits = '0123456789';
+            let code = '';
+            for (let i = 0; i < 5; i++) {
+                code += letters.charAt(Math.floor(Math.random() * letters.length));
+            }
+            for (let i = 0; i < 4; i++) {
+                code += digits.charAt(Math.floor(Math.random() * digits.length));
+            }
+            return code;
+        }
+
+        generateCodeBtn.addEventListener('click', () => {
+            couponNameInput.value = generateCouponCode();
+        });
+
+        if (sendToButton && sendToSection) {
+            sendToButton.addEventListener('click', () => {
+                sendToSection.classList.toggle('hidden');
+            });
+        }
+
+        function validateDiscountInputs() {
+            normalPriceDiscountInput.disabled = Boolean(percentageDiscountInput.value);
+            percentageDiscountInput.disabled = Boolean(normalPriceDiscountInput.value);
+        }
+
+        percentageDiscountInput.addEventListener('input', (e) => {
+            const value = e.target.value;
+            if (value) {
+                const number = Math.min(Math.max(parseInt(value, 10) || 0, 0), 100);
+                percentageDiscountDisplay.value = `${number}%`;
+                e.target.value = number;
+            } else {
+                percentageDiscountDisplay.value = '';
+            }
+            validateDiscountInputs();
+        });
+
+        normalPriceDiscountInput.addEventListener('input', (e) => {
+            const value = e.target.value;
+            normalPriceDiscountDisplay.value = value ? `₦${value}` : '';
+            validateDiscountInputs();
+        });
+
+        couponForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const name = couponNameInput.value.trim();
+            const percentageDiscount = percentageDiscountInput.value.trim();
+            const normalPriceDiscount = normalPriceDiscountInput.value.trim();
+            const expiryDate = expiryDateInput.value;
+
+            if (!name) {
+                showMessage(formMessage, 'Coupon Name is required.', 'error');
+                return;
+            }
+            if (percentageDiscount && normalPriceDiscount) {
+                showMessage(formMessage, 'Choose only one type of discount.', 'error');
+                return;
+            }
+            if (!percentageDiscount && !normalPriceDiscount) {
+                showMessage(formMessage, 'You must enter a discount.', 'error');
+                return;
+            }
+
+            const payload = {
+                name,
+                percentageDiscount: percentageDiscount || null,
+                normalPriceDiscount: normalPriceDiscount || null,
+                expiryDate: expiryDate || null,
+            };
+
+            try {
+                const response = await fetch('/ajax/create-coupon/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCSRFToken()
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showMessage(formMessage, 'Coupon created successfully!', 'success');
+
+                    couponNameInput.value = '';
+                    percentageDiscountInput.value = '';
+                    percentageDiscountDisplay.value = '';
+                    normalPriceDiscountInput.value = '';
+                    normalPriceDiscountDisplay.value = '';
+                    expiryDateInput.value = '';
+                    validateDiscountInputs();
+
+                    loadCoupons();
+
+                    localStorage.setItem('latest_coupon', JSON.stringify(data.coupon));
+                    sendToSection.classList.remove('hidden');
+                } else {
+                    showMessage(formMessage, data.error || 'Failed to create coupon.', 'error');
+                }
+            } catch (error) {
+                console.error(error);
+                showMessage(formMessage, 'Unexpected error occurred.', 'error');
+            }
+        });
+
+        async function loadCoupons() {
+            try {
+                const response = await fetch('/ajax/get-coupons/');
+                const data = await response.json();
+
+                couponsData = data.coupons || [];
+                couponsData.sort((a, b) => b.id - a.id);
+
+                currentPage = 0;
+                renderCoupons();
+            } catch (error) {
+                console.error('Error loading coupons:', error);
+                showMessage(formMessage, 'Failed to load coupons. Please try again.', 'error');
+            }
+        }
+
+        function renderCoupons() {
+            couponList.innerHTML = '';
+            const endIndex = (currentPage + 1) * couponsPerPage;
+            const couponsToDisplay = couponsData.slice(0, endIndex);
+
+            if (!couponsToDisplay.length) {
+                couponList.innerHTML = '<p id="noCouponsMessage" class="text-xs text-neutral-400 py-6 text-center">No coupons yet. Create one on the left.</p>';
+                seeMorecontainers.classList.add('hidden');
+                return;
+            }
+
+            couponsToDisplay.forEach(coupon => {
+                const couponDiv = document.createElement('div');
+                couponDiv.className = 'border border-neutral-200 bg-neutral-50/50 rounded-sm p-4 flex items-center justify-between gap-4';
+
+                let statusInfo = '';
+                if (coupon.expires_at) {
+                    statusInfo += ` &bull; Expires: ${escapeHtml(new Date(coupon.expires_at).toLocaleDateString())}`;
+                    if (coupon.is_expired) statusInfo += ' <strong>(Expired)</strong>';
+                }
+                if (coupon.used_by_display) {
+                    statusInfo += ` &bull; <strong>Used by: ${escapeHtml(coupon.used_by_display)}</strong>`;
+                }
+                if (coupon.is_used) {
+                    statusInfo += ' &bull; <strong>Already used</strong>';
+                }
+                statusInfo += coupon.is_active ? ' &bull; Active' : ' &bull; Inactive';
+
+                couponDiv.innerHTML = `
+                    <div class="min-w-0 space-y-1">
+                        <p class="text-xs sm:text-sm font-semibold text-[#111111] tracking-wider">${escapeHtml(coupon.code)}</p>
+                        <p class="text-xs text-neutral-600 leading-relaxed">
+                            Discount: ${coupon.is_percent ? escapeHtml(coupon.amount) + '%' : '₦' + escapeHtml(coupon.amount)}${statusInfo}
+                        </p>
+                    </div>
+                `;
+
+                couponList.appendChild(couponDiv);
+            });
+
+            if (endIndex < couponsData.length) {
+                seeMorecontainers.classList.remove('hidden');
+            } else {
+                seeMorecontainers.classList.add('hidden');
+            }
+        }
+
+        if (couponSeeMoreBtn) {
+            couponSeeMoreBtn.addEventListener('click', () => {
+                currentPage++;
+                renderCoupons();
+            });
+        }
+
+        window.deleteCoupon = async function (couponId) {
+            const confirmed = await showCustomModal('Are you sure you want to delete this coupon?');
+            if (!confirmed) return;
+
+            try {
+                const response = await fetch(`/ajax/delete-coupon/${couponId}/`, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRFToken': getCSRFToken()
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    couponsData = couponsData.filter(coupon => coupon.id !== couponId);
+                    renderCoupons();
+                    showMessage(formMessage, 'Coupon deleted successfully!', 'success');
+                } else {
+                    showMessage(formMessage, data.error || 'Error deleting coupon.', 'error');
+                }
+            } catch (error) {
+                console.error('Delete error:', error);
+                showMessage(formMessage, 'Failed to delete coupon.', 'error');
+            }
+        };
+
+        sendEmailButton.addEventListener('click', async () => {
+            const email = emailInput.value.trim();
+            if (!email) {
+                showMessage(emailMessage, 'Enter a valid email.', 'error');
+                return;
+            }
+
+            const latestCoupon = JSON.parse(localStorage.getItem('latest_coupon') || '{}');
+            if (!latestCoupon || !latestCoupon.code) {
+                showMessage(emailMessage, 'No coupon to send.', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch('/ajax/send-coupon-email/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCSRFToken()
+                    },
+                    body: JSON.stringify({
+                        email: email,
+                        coupon_code: latestCoupon.code
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showMessage(emailMessage, 'Coupon email sent!', 'success');
+                    sendToSection.classList.add('hidden');
+                    emailInput.value = '';
+                } else {
+                    showMessage(emailMessage, data.error || 'Failed to send email.', 'error');
+                }
+            } catch (err) {
+                console.error(err);
+                showMessage(emailMessage, 'Unexpected error while sending email.', 'error');
+            }
+        });
+
+        loadCoupons();
+    });
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        Chart.defaults.font.family = "'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif";
+        Chart.defaults.font.size = 11;
+        Chart.defaults.color = '#525252';
+
+        const greyShades = ['#111111', '#404040', '#737373', '#a3a3a3', '#d4d4d4'];
+
+        const pieData = {
+            labels: {{ pie_labels|safe }},
+            datasets: [{
+                label: 'Top Customers by Spend',
+                data: {{ pie_data|safe }},
+                backgroundColor: greyShades,
+                borderColor: '#ffffff',
+                borderWidth: 2,
+                hoverOffset: 4
+            }]
+        };
+
+        new Chart(document.getElementById('productPieChart').getContext('2d'), {
+            type: 'pie',
+            data: pieData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { usePointStyle: true, pointStyle: 'rect', boxWidth: 8, padding: 16 }
+                    },
+                    tooltip: {
+                        backgroundColor: '#111111',
+                        padding: 10,
+                        cornerRadius: 2
+                    }
+                }
+            }
+        });
+
+        const barData = {
+            labels: {{ bar_labels|safe }},
+            datasets: [{
+                label: 'Total Spent by Guests',
+                data: {{ bar_data|safe }},
+                backgroundColor: '#111111',
+                hoverBackgroundColor: '#404040',
+                borderWidth: 0,
+                borderRadius: 0,
+                maxBarThickness: 36
+            }]
+        };
+
+        new Chart(document.getElementById('stockBarChart').getContext('2d'), {
+            type: 'bar',
+            data: barData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#111111',
+                        padding: 10,
+                        cornerRadius: 2
+                    }
+                },
+                scales: {
+                    x: { grid: { display: false }, border: { color: '#e5e5e5' } },
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: '#f0f0f0' },
+                        border: { display: false }
+                    }
+                }
+            }
+        });
+    });
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const tableBody = document.getElementById('customer-table-body');
+        const searchInput = document.getElementById('search-input');
+        const filterButtons = document.querySelectorAll('.filter-buttons button');
+        const seeMoreBtn = document.getElementById('see-more-btn');
+        const noResultsMessage = document.getElementById('no-results-message');
+        const customerCounter = document.getElementById('customer-counter');
+        const guestCustomerCounter = document.getElementById('guest-customer-counter');
+        const customerListSection = document.getElementById('customer-list-section');
+
+        const itemsPerPage = 10;
+        let currentPage = 1;
+        let allData = [];
+        let filteredData = [];
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str == null ? '' : str;
+            return div.innerHTML;
+        }
+
+        function statusBadge(status) {
+            const isCustomer = status === 'Customer';
+            const classes = isCustomer
+                ? 'border-[#111111] bg-[#111111] text-white'
+                : 'border-neutral-300 text-neutral-600';
+            return `<span class="inline-block border ${classes} micro-track text-[9px] uppercase font-semibold px-2.5 py-1 rounded-sm">${escapeHtml(status)}</span>`;
+        }
+
+        async function fetchData() {
+            try {
+                const response = await fetch('/api/customers/');
+                const data = await response.json();
+                allData = data.customers || [];
+                filteredData = [...allData];
+                displayData(false);
+            } catch (error) {
+                console.error('Error fetching customer data:', error);
+                tableBody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-xs text-neutral-400">Failed to load data. Please try again.</td></tr>';
+            }
+        }
+
+        function displayData(append = false) {
+            if (!append) {
+                tableBody.innerHTML = '';
+                currentPage = 1;
+            }
+
+            const start = (currentPage - 1) * itemsPerPage;
+            const end = start + itemsPerPage;
+            const dataToDisplay = filteredData.slice(start, end);
+            const cell = 'py-4 px-4 text-xs sm:text-[13px] text-neutral-700 border-b border-neutral-100 whitespace-nowrap';
+
+            if (dataToDisplay.length === 0) {
+                if (!append) {
+                    noResultsMessage.classList.remove('hidden');
+                }
+                seeMoreBtn.parentElement.classList.add('hidden');
+            } else {
+                noResultsMessage.classList.add('hidden');
+                dataToDisplay.forEach(item => {
+                    const row = document.createElement('tr');
+                    row.className = 'cursor-pointer hover:bg-neutral-50 transition-colors';
+                    const detailUrl = `/customer/${encodeURIComponent(item.type)}/${encodeURIComponent(item.id)}/`;
+
+                    row.innerHTML = `
+                        <td class="${cell} pl-0 pr-4 font-medium text-[#111111]">
+                            <a href="${detailUrl}" class="hover:underline underline-offset-4">${escapeHtml(item.name)}</a>
+                        </td>
+                        <td class="${cell}">${escapeHtml(item.email || 'N/A')}</td>
+                        <td class="${cell}">${escapeHtml(item.phone || 'N/A')}</td>
+                        <td class="${cell}">${escapeHtml(item.orders)}</td>
+                        <td class="${cell} font-medium text-[#111111]">₦${parseFloat(item.total_spent || 0).toFixed(2)}</td>
+                        <td class="${cell}">${statusBadge(item.status)}</td>
+                    `;
+
+                    row.addEventListener('click', (e) => {
+                        if (e.target.closest('a')) return;
+                        window.location.href = detailUrl;
+                    });
+
+                    tableBody.appendChild(row);
+                });
+            }
+
+            if (filteredData.length > end) {
+                seeMoreBtn.parentElement.classList.remove('hidden');
+            } else {
+                seeMoreBtn.parentElement.classList.add('hidden');
+            }
+        }
+
+        function handleSearch() {
+            const searchTerm = searchInput.value.toLowerCase().trim();
+            const activeBtn = document.querySelector('.filter-buttons button.active');
+            const activeFilter = activeBtn ? activeBtn.id : 'filter-all';
+
+            let dataToSearch = allData;
+            if (activeFilter === 'filter-customer') {
+                dataToSearch = allData.filter(item => item.status === 'Customer');
+            } else if (activeFilter === 'filter-guest') {
+                dataToSearch = allData.filter(item => item.status === 'Guest');
+            }
+
+            filteredData = dataToSearch.filter(item =>
+                (item.name || '').toLowerCase().includes(searchTerm) ||
+                (item.email || '').toLowerCase().includes(searchTerm) ||
+                (item.phone || '').toLowerCase().includes(searchTerm)
+            );
+
+            displayData(false);
+        }
+
+        function handleFilter(filterType) {
+            filterButtons.forEach(btn => btn.classList.remove('active'));
+            const targetBtn = document.getElementById(`filter-${filterType}`);
+            if (targetBtn) targetBtn.classList.add('active');
+            handleSearch();
+        }
+
+        searchInput.addEventListener('input', handleSearch);
+
+        filterButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const filterType = button.id.replace('filter-', '');
+                handleFilter(filterType);
+            });
+        });
+
+        seeMoreBtn.addEventListener('click', () => {
+            currentPage++;
+            displayData(true);
+        });
+
+        customerCounter.addEventListener('click', () => {
+            handleFilter('customer');
+            customerListSection.scrollIntoView({ behavior: 'smooth' });
+        });
+
+        guestCustomerCounter.addEventListener('click', () => {
+            handleFilter('guest');
+            customerListSection.scrollIntoView({ behavior: 'smooth' });
+        });
+
+        fetchData();
+    });
+</script>
+{% endblock %}

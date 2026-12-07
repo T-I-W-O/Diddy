@@ -1,0 +1,214 @@
+{% extends 'navbar.html' %}
+{% load custom_filters %}
+
+{% block preloader %}
+    {% include 'landingpage.html' %}
+{% endblock %}
+
+{% block content %}
+
+
+    <!-- Main Storefront Feed -->
+    <main class="max-w-6xl mx-auto px-5 sm:px-8 pt-12 pb-28 space-y-20">
+        
+        {% if search_results is not None %}
+            <!-- Search / Filter Results View -->
+            <div>
+                <div class="flex items-center justify-between mb-8 pb-3 border-b border-neutral-100">
+                    <h2 class="wide-track text-xs uppercase font-medium">FILTERED RESULTS ({{ search_results.count }})</h2>
+                    <a href="{% url 'home' %}" class="wide-track text-[11px] uppercase underline underline-offset-4">CLEAR FILTER</a>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-x-5 sm:gap-x-8 gap-y-12">
+                    {% for product in search_results %}
+                    <div class="flex flex-col group">
+                        <a href="{% url 'product' pk=product.id %}" class="relative bg-neutral-50 rounded-sm aspect-[4/5] overflow-hidden mb-3 block">
+                            {% if product.main_image %}
+                            <img src="{{ product.main_image.image.url }}" alt="{{ product.name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"/>
+                            {% else %}
+                            <img src="https://placehold.co/600x600/E5E7EB/1F2937?text=No+Image" alt="{{ product.name }}" class="w-full h-full object-cover"/>
+                            {% endif %}
+                            
+                            <!-- Consistent Black & White Status Tags -->
+                            {% if product.limit == 0 %}
+                            <span class="absolute top-2 left-2 bg-[#111111] text-white text-[9px] uppercase px-2 py-1 wide-track">Sold</span>
+                            {% elif product.limit < 5 %}
+                            <span class="absolute top-2 left-2 bg-[#111111] text-white text-[9px] uppercase px-2 py-1 wide-track">Limited</span>
+                            {% elif product.discounted_price and product.discounted_price > 0 %}
+                            <span class="absolute top-2 left-2 bg-[#111111] text-white text-[9px] uppercase px-2 py-1 wide-track">Discount</span>
+                            {% elif product.is_new %}
+                            <span class="absolute top-2 left-2 bg-[#111111] text-white text-[9px] uppercase px-2 py-1 wide-track">New</span>
+                            {% endif %}
+                        </a>
+
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex-1 min-w-0">
+                                <a href="{% url 'product' pk=product.id %}">
+                                    <h3 class="text-xs font-medium text-neutral-800 mb-1 leading-snug break-words">{{ product.name|capfirst }}</h3>
+                                </a>
+                                <div class="flex items-center gap-2">
+                                    {% if product.discounted_price and product.discounted_price > 0 %}
+                                    <span class="text-xs font-semibold text-neutral-900">{{ product.discounted_price|format_k }}</span>
+                                    <span class="text-[11px] text-neutral-400 line-through">{{ product.price|format_k }}</span>
+                                    {% else %}
+                                    <span class="text-xs font-semibold text-neutral-900">{{ product.price|format_k }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <!-- Quick Cart Button Triggers Modal -->
+                            {% if product.limit == 0 %}
+                            <button type="button" disabled aria-label="Sold out" title="Sold out"
+                                    class="p-2 border border-neutral-200 rounded-full text-neutral-300 bg-neutral-50 cursor-not-allowed shrink-0">
+                                <svg width="14" height="14" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <rect x="3.25" y="6.25" width="13.5" height="11.5" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
+                                    <path d="M7 6.25V4.75C7 3.09315 8.34315 1.75 10 1.75C11.6569 1.75 13 3.09315 13 4.75V6.25" stroke="currentColor" stroke-width="1.5"/>
+                                </svg>
+                            </button>
+                            {% else %}
+                            <button type="button"
+                                    onclick="handleQuickAddToCart(this)"
+                                    data-product-id="{{ product.id }}"
+                                    data-product-name="{{ product.name|capfirst }}"
+                                    data-product-price="{% if product.discounted_price and product.discounted_price > 0 %}{{ product.discounted_price|format_k }}{% else %}{{ product.price|format_k }}{% endif %}"
+                                    data-product-limit="{% if product.limit is None %}99{% else %}{{ product.limit }}{% endif %}"
+                                    aria-label="Add to Bag"
+                                    class="p-2 border border-neutral-200 rounded-full hover:bg-black hover:text-white transition-colors shrink-0 cursor-pointer">
+                                <svg width="14" height="14" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <rect x="3.25" y="6.25" width="13.5" height="11.5" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
+                                    <path d="M7 6.25V4.75C7 3.09315 8.34315 1.75 10 1.75C11.6569 1.75 13 3.09315 13 4.75V6.25" stroke="currentColor" stroke-width="1.5"/>
+                                </svg>
+                            </button>
+                            {% endif %}
+
+                            <!-- Embedded Variants JSON -->
+                            <script type="application/json" id="variants-data-{{ product.id }}">
+                            {
+                                "sizes": [
+                                    {% for sv in product.size_variants.all %}
+                                    {
+                                        "size": "{{ sv.size|escapejs }}",
+                                        "colors": [{% for c in sv.colors.all %}"{{ c.color_name|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}]
+                                    }{% if not forloop.last %},{% endif %}
+                                    {% endfor %}
+                                ],
+                                "colors": [
+                                    {% for cv in product.color_variants.all %}
+                                        {% for c in cv.colors.all %}
+                                        "{{ c.color_name|escapejs }}"{% if not forloop.last or not forloop.parentloop.last %},{% endif %}
+                                        {% endfor %}
+                                    {% endfor %}
+                                ]
+                            }
+                            </script>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="col-span-full text-xs text-neutral-500 py-12 text-center">No products match your search.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        {% else %}
+            <!-- Category Horizontal Scroll Carousels -->
+            {% for cat in categories_data %}
+            <section class="space-y-6">
+                <div class="flex items-center justify-between pb-3 border-b border-neutral-100">
+                    <h2 class="wide-track text-xs sm:text-sm uppercase font-medium">{{ cat.name }}</h2>
+                    <a href="{% url 'category' category_name=cat.slug %}" class="micro-track text-[10.5px] uppercase text-neutral-500 hover:text-black underline underline-offset-4">
+                        VIEW ALL ({{ cat.total_count }}) &rarr;
+                    </a>
+                </div>
+
+                <!-- Horizontally Scrollable Track -->
+                <div class="flex gap-5 sm:gap-6 overflow-x-auto no-scrollbar pb-4 pt-1">
+                    {% for product in cat.products %}
+                    <div class="w-[200px] sm:w-[240px] flex flex-col group shrink-0">
+                        <a href="{% url 'product' pk=product.id %}" class="relative bg-neutral-50 rounded-sm aspect-[4/5] overflow-hidden mb-3 block">
+                            {% if product.main_image %}
+                            <img src="{{ product.main_image.image.url }}" alt="{{ product.name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"/>
+                            {% else %}
+                            <img src="https://placehold.co/600x600/E5E7EB/1F2937?text=No+Image" alt="{{ product.name }}" class="w-full h-full object-cover"/>
+                            {% endif %}
+
+                            <!-- Consistent Black & White Status Tags -->
+                            {% if product.limit == 0 %}
+                            <span class="absolute top-2 left-2 bg-[#111111] text-white text-[9px] uppercase px-2 py-1 wide-track">Sold</span>
+                            {% elif product.limit < 5 %}
+                            <span class="absolute top-2 left-2 bg-[#111111] text-white text-[9px] uppercase px-2 py-1 wide-track">Limited</span>
+                            {% elif product.discounted_price and product.discounted_price > 0 %}
+                            <span class="absolute top-2 left-2 bg-[#111111] text-white text-[9px] uppercase px-2 py-1 wide-track">Discount</span>
+                            {% elif product.is_new %}
+                            <span class="absolute top-2 left-2 bg-[#111111] text-white text-[9px] uppercase px-2 py-1 wide-track">New</span>
+                            {% endif %}
+                        </a>
+
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex-1 min-w-0">
+                                <a href="{% url 'product' pk=product.id %}">
+                                    <h3 class="text-xs font-medium text-neutral-800 mb-1 leading-snug break-words">{{ product.name|capfirst }}</h3>
+                                </a>
+                                <div class="flex items-center gap-2">
+                                    {% if product.discounted_price and product.discounted_price > 0 %}
+                                    <span class="text-xs font-semibold text-neutral-900">{{ product.discounted_price|format_k }}</span>
+                                    <span class="text-[11px] text-neutral-400 line-through">{{ product.price|format_k }}</span>
+                                    {% else %}
+                                    <span class="text-xs font-semibold text-neutral-900">{{ product.price|format_k }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <!-- Quick Cart Button Triggers Modal -->
+                            {% if product.limit == 0 %}
+                            <button type="button" disabled aria-label="Sold out" title="Sold out"
+                                    class="p-2 border border-neutral-200 rounded-full text-neutral-300 bg-neutral-50 cursor-not-allowed shrink-0">
+                                <svg width="14" height="14" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <rect x="3.25" y="6.25" width="13.5" height="11.5" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
+                                    <path d="M7 6.25V4.75C7 3.09315 8.34315 1.75 10 1.75C11.6569 1.75 13 3.09315 13 4.75V6.25" stroke="currentColor" stroke-width="1.5"/>
+                                </svg>
+                            </button>
+                            {% else %}
+                            <button type="button"
+                                    onclick="handleQuickAddToCart(this)"
+                                    data-product-id="{{ product.id }}"
+                                    data-product-name="{{ product.name|capfirst }}"
+                                    data-product-price="{% if product.discounted_price and product.discounted_price > 0 %}{{ product.discounted_price|format_k }}{% else %}{{ product.price|format_k }}{% endif %}"
+                                    data-product-limit="{% if product.limit is None %}99{% else %}{{ product.limit }}{% endif %}"
+                                    aria-label="Add to Bag"
+                                    class="p-2 border border-neutral-200 rounded-full hover:bg-black hover:text-white transition-colors shrink-0 cursor-pointer">
+                                <svg width="14" height="14" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <rect x="3.25" y="6.25" width="13.5" height="11.5" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
+                                    <path d="M7 6.25V4.75C7 3.09315 8.34315 1.75 10 1.75C11.6569 1.75 13 3.09315 13 4.75V6.25" stroke="currentColor" stroke-width="1.5"/>
+                                </svg>
+                            </button>
+                            {% endif %}
+
+                            <!-- Embedded Variants JSON -->
+                            <script type="application/json" id="variants-data-{{ product.id }}">
+                            {
+                                "sizes": [
+                                    {% for sv in product.size_variants.all %}
+                                    {
+                                        "size": "{{ sv.size|escapejs }}",
+                                        "colors": [{% for c in sv.colors.all %}"{{ c.color_name|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}]
+                                    }{% if not forloop.last %},{% endif %}
+                                    {% endfor %}
+                                ],
+                                "colors": [
+                                    {% for cv in product.color_variants.all %}
+                                        {% for c in cv.colors.all %}
+                                        "{{ c.color_name|escapejs }}"{% if not forloop.last or not forloop.parentloop.last %},{% endif %}
+                                        {% endfor %}
+                                    {% endfor %}
+                                ]
+                            }
+                            </script>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+            {% empty %}
+            <p class="text-xs text-neutral-500 py-20 text-center">No products yet. Please check back soon.</p>
+            {% endfor %}
+        {% endif %}
+    </main>
+{% endblock %}

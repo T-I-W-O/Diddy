@@ -1,0 +1,150 @@
+{% extends 'navbar.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}Order Tracker — DIDDY{% endblock %}
+
+{% block content %}
+<main class="max-w-5xl mx-auto px-5 sm:px-8 pt-10 pb-28 space-y-10">
+
+    <!-- Page Header -->
+    <div class="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-neutral-100">
+        <div>
+            <p class="micro-track text-[10px] uppercase text-neutral-400 mb-1">DIDDY &bull; ORDER STATUS</p>
+            <h1 class="editorial-serif text-3xl sm:text-4xl font-semibold tracking-[0.06em] text-[#111111]">
+                Track Orders
+            </h1>
+        </div>
+        <a href="{% url 'home' %}" class="micro-track text-[10.5px] uppercase text-neutral-600 hover:text-black underline underline-offset-4">
+            &larr; BACK TO STORE
+        </a>
+    </div>
+
+    <!-- Optional Search / Filter Bar -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
+        <div class="relative w-full sm:max-w-sm">
+            <input
+                type="text"
+                id="order-filter-input"
+                placeholder="Filter by order ID, transaction, or status..."
+                class="w-full border border-neutral-200 focus:border-[#111111] bg-white px-4 py-2.5 text-xs text-[#111111] rounded-sm outline-none transition-colors"
+            />
+        </div>
+        {% if orders %}
+        <p class="micro-track text-[10px] uppercase text-neutral-400">
+            {{ orders|length }} ORDER{{ orders|length|pluralize }} FOUND
+        </p>
+        {% endif %}
+    </div>
+
+    <!-- Orders Table -->
+    <section class="border border-neutral-200 bg-white rounded-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse" id="orders-tracker-table">
+                <thead>
+                    <tr class="border-b border-neutral-200 bg-neutral-50/70 text-[10px] wide-track uppercase text-neutral-500">
+                        <th class="py-3.5 px-4 sm:px-6">Order ID</th>
+                        <th class="py-3.5 px-4">Transaction</th>
+                        <th class="py-3.5 px-4">Item / Qty</th>
+                        <th class="py-3.5 px-4">Total</th>
+                        <th class="py-3.5 px-4">Payment</th>
+                        <th class="py-3.5 px-4">Status</th>
+                        <th class="py-3.5 px-4 sm:px-6 text-right">Details</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-neutral-100 text-xs sm:text-sm text-[#111111]">
+                    {% for order in orders %}
+                    <tr class="order-row hover:bg-neutral-50/60 transition-colors">
+                        <td class="py-4 px-4 sm:px-6 font-medium whitespace-nowrap">
+                            #{{ order.id }}
+                        </td>
+
+                        <td class="py-4 px-4 text-neutral-600 whitespace-nowrap text-xs">
+                            {{ order.transaction_id|default:"—" }}
+                        </td>
+
+                        <td class="py-4 px-4">
+                            <p class="font-medium text-[#111111] leading-snug">{{ order.product.name|capfirst }}</p>
+                            <p class="micro-track text-[9.5px] uppercase text-neutral-400 mt-0.5">
+                                Qty: {{ order.quantity }}
+                            </p>
+                        </td>
+
+                        <td class="py-4 px-4 font-semibold whitespace-nowrap">
+                            {% if order.total_price %}
+                                {{ order.total_price|format_k }}
+                            {% else %}
+                                &mdash;
+                            {% endif %}
+                        </td>
+
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <span class="micro-track text-[9.5px] uppercase px-2.5 py-1 rounded-sm border {% if order.payment_status == 'Paid' %}bg-[#111111] text-white border-[#111111]{% else %}bg-neutral-50 text-neutral-600 border-neutral-200{% endif %}">
+                                {{ order.payment_status|default:"Pending" }}
+                            </span>
+                        </td>
+
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            {% if order.status == 'Delivered' %}
+                                <span class="micro-track text-[9.5px] uppercase font-semibold text-[#111111] underline underline-offset-4">
+                                    Delivered
+                                </span>
+                            {% elif order.status == 'Inactive' %}
+                                <span class="micro-track text-[9.5px] uppercase text-neutral-400 line-through">
+                                    Cancelled
+                                </span>
+                            {% else %}
+                                <span class="micro-track text-[9.5px] uppercase text-neutral-700">
+                                    {{ order.status|default:"Processing" }}
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td class="py-4 px-4 sm:px-6 text-right whitespace-nowrap">
+                            {% if order.shipping_id %}
+                                <a href="{% url 'order_details' order.shipping_id %}" class="micro-track text-[10px] uppercase text-[#111111] hover:opacity-60 underline underline-offset-4">
+                                    VIEW &rarr;
+                                </a>
+                            {% elif order.id %}
+                                <a href="{% url 'order_details' order.id %}" class="micro-track text-[10px] uppercase text-[#111111] hover:opacity-60 underline underline-offset-4">
+                                    VIEW &rarr;
+                                </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="py-14 px-6 text-center space-y-3">
+                            <p class="wide-track text-xs uppercase text-neutral-400">No orders found yet.</p>
+                            <div>
+                                <a href="{% url 'home' %}" class="inline-block bg-[#111111] text-white micro-track text-[10px] uppercase px-5 py-2.5 rounded-sm hover:bg-neutral-800 transition-colors">
+                                    START SHOPPING
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</main>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const filterInput = document.getElementById('order-filter-input');
+        const rows = document.querySelectorAll('#orders-tracker-table .order-row');
+
+        if (filterInput && rows.length) {
+            filterInput.addEventListener('input', (e) => {
+                const q = e.target.value.trim().toLowerCase();
+                rows.forEach(row => {
+                    const match = row.textContent.toLowerCase().includes(q);
+                    row.style.display = match ? '' : 'none';
+                });
+            });
+        }
+    });
+</script>
+{% endblock %}

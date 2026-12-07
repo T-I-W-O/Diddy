@@ -1,0 +1,213 @@
+{% extends 'navbar.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}Order Confirmed — DIDDY{% endblock %}
+
+{% block content %}
+<style>
+    @keyframes confirmFadeUp {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .confirm-fade-up {
+        animation: confirmFadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+</style>
+
+<main class="max-w-5xl mx-auto px-5 sm:px-8 pt-12 pb-28 space-y-12">
+
+    <!-- Confirmation Hero -->
+    <div class="text-center max-w-2xl mx-auto space-y-4 pb-8 border-b border-neutral-100 confirm-fade-up">
+        <div class="w-12 h-12 rounded-full border border-[#111111] bg-neutral-50 text-[#111111] flex items-center justify-center mx-auto">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+        </div>
+
+        <p class="micro-track text-[10px] uppercase text-neutral-400">DIDDY &bull; ORDER CONFIRMED</p>
+        <h1 class="editorial-serif text-3xl sm:text-5xl font-semibold tracking-[0.05em] text-[#111111]">
+            Order Received
+        </h1>
+        <p class="text-xs sm:text-sm text-neutral-600 leading-relaxed">
+            Thank you for your purchase. Your order
+            <span class="font-semibold text-[#111111] underline underline-offset-4">{{ orders.0.transaction_id }}</span>
+            has been placed. A confirmation has been sent to
+            <span class="font-semibold text-[#111111]">{{ shipping.email }}</span>.
+        </p>
+    </div>
+
+    <!-- Main 2-Column Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-7 items-start">
+
+        <!-- Order Details & Totals (2 Columns) -->
+        <section class="lg:col-span-2 border border-neutral-200 bg-white rounded-sm p-5 sm:p-8 space-y-6">
+            <div class="pb-4 border-b border-neutral-100 flex items-center justify-between">
+                <h2 class="wide-track text-xs uppercase font-semibold text-[#111111]">ORDER DETAILS</h2>
+                <span class="micro-track text-[10px] uppercase text-neutral-400">{{ total_quantity }} ITEM{{ total_quantity|pluralize }}</span>
+            </div>
+
+            <div class="divide-y divide-neutral-100">
+                {% for order in orders %}
+                <div class="py-4 first:pt-0 space-y-2">
+                    <div class="flex items-center justify-between gap-4">
+                        <div class="flex items-center gap-3.5 min-w-0">
+                            {% if order.product.main_images.0 %}
+                                <img src="{{ order.product.main_images.0.image.url }}" alt="{{ order.product.name }}" class="w-16 h-20 object-cover rounded-sm bg-neutral-50 shrink-0">
+                            {% elif order.product.main_image %}
+                                <img src="{{ order.product.main_image.image.url }}" alt="{{ order.product.name }}" class="w-16 h-20 object-cover rounded-sm bg-neutral-50 shrink-0">
+                            {% else %}
+                                <img src="https://placehold.co/120x150/F7F7F6/111111?text=No+Image" alt="{{ order.product.name }}" class="w-16 h-20 object-cover rounded-sm bg-neutral-50 shrink-0">
+                            {% endif %}
+
+                            <div class="min-w-0">
+                                <p class="text-xs sm:text-sm font-medium text-[#111111] leading-snug">
+                                    {{ order.product.name|capfirst }}
+                                </p>
+                                <p class="micro-track text-[10px] uppercase text-neutral-400 mt-1">
+                                    Qty: {{ order.quantity }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <span class="text-xs sm:text-sm font-semibold text-[#111111] shrink-0">
+                            {{ order.total_price|format_k }}
+                        </span>
+                    </div>
+
+                    {% if order.details.all %}
+                    <div class="pl-20 space-y-1 text-xs text-neutral-500">
+                        {% for detail in order.details.all %}
+                            {% for color in detail.colors.all %}
+                            <p>&bull; {{ order.quantity }} of {{ color.color_name }}{% if detail.size %} for size {{ detail.size.size }}{% endif %}</p>
+                            {% endfor %}
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Totals Breakdown -->
+            <div class="pt-5 border-t border-neutral-200 space-y-2.5 text-xs sm:text-sm">
+                <div class="flex items-center justify-between text-neutral-600">
+                    <span class="micro-track text-[10px] uppercase">Quantity</span>
+                    <span class="font-medium text-[#111111]">{{ total_quantity }}</span>
+                </div>
+
+                <div class="flex items-center justify-between text-neutral-600">
+                    <span class="micro-track text-[10px] uppercase">Subtotal</span>
+                    <span class="font-medium text-[#111111]">₦{{ subtotal|floatformat:2 }}</span>
+                </div>
+
+                {% if coupon_display %}
+                <div class="flex items-center justify-between text-neutral-700">
+                    <span class="micro-track text-[10px] uppercase">Discount (Coupon)</span>
+                    <span class="font-semibold text-[#111111]">{{ coupon_display }}</span>
+                </div>
+                {% endif %}
+
+                <div class="flex items-center justify-between pt-3.5 border-t border-neutral-200 text-base font-semibold text-[#111111]">
+                    <span class="wide-track text-xs uppercase">Grand Total</span>
+                    <span>₦{{ total_price }}</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Delivery & Customer Information (1 Column) -->
+        <aside class="border border-neutral-200 bg-neutral-50/60 rounded-sm p-5 sm:p-7 space-y-6">
+            <div class="pb-4 border-b border-neutral-200">
+                <h2 class="wide-track text-xs uppercase font-semibold text-[#111111]">DELIVERY INFORMATION</h2>
+            </div>
+
+            <div class="space-y-5 text-xs sm:text-sm text-neutral-700">
+                <div>
+                    {% if shipping.mode == "Pickup" %}
+                        <p class="micro-track text-[10px] uppercase text-neutral-400 mb-1.5">Pickup Location</p>
+                        <p class="leading-relaxed text-[#111111]">42, Ishola Bello Street, Akiode Ojodu Berger Adj, Omole Phase 1</p>
+                    {% else %}
+                        <p class="micro-track text-[10px] uppercase text-neutral-400 mb-1.5">Shipping Address</p>
+                        <p class="font-medium text-[#111111]">{{ customer.last_name|capfirst }} {{ customer.first_name|capfirst }}</p>
+                        <p class="leading-relaxed">{{ shipping.address }}</p>
+                        <p>{{ shipping.town|capfirst }}{% if shipping.local_goverment %} &ndash; {{ shipping.local_goverment|capfirst }}{% endif %}, {{ shipping.state|capfirst }}</p>
+                        <p>{{ shipping.country|capfirst }}</p>
+                    {% endif %}
+                </div>
+
+                <div class="pt-4 border-t border-neutral-200">
+                    <p class="micro-track text-[10px] uppercase text-neutral-400 mb-1">Estimated Delivery</p>
+                    <p class="font-semibold text-[#111111]">{{ shipping.deliverydate|format_date_range }}</p>
+                </div>
+
+                {% if customer %}
+                <div class="pt-4 border-t border-neutral-200 space-y-3">
+                    <div>
+                        <p class="micro-track text-[10px] uppercase text-neutral-400 mb-0.5">Customer Name</p>
+                        <p class="font-medium text-[#111111]">{{ customer.first_name }} {{ customer.last_name }}</p>
+                    </div>
+                    <div>
+                        <p class="micro-track text-[10px] uppercase text-neutral-400 mb-0.5">Contact Phone</p>
+                        <p class="text-[#111111]">{{ customer.number }}</p>
+                    </div>
+                    <div>
+                        <p class="micro-track text-[10px] uppercase text-neutral-400 mb-0.5">Contact Email</p>
+                        <p class="text-[#111111] break-all">{{ customer.email }}</p>
+                    </div>
+                </div>
+                {% elif guest_customer %}
+                <div class="pt-4 border-t border-neutral-200 space-y-3">
+                    <div>
+                        <p class="micro-track text-[10px] uppercase text-neutral-400 mb-0.5">Customer Name</p>
+                        <p class="font-medium text-[#111111]">{{ guest_customer.first_name }} {{ guest_customer.last_name }}</p>
+                    </div>
+                    <div>
+                        <p class="micro-track text-[10px] uppercase text-neutral-400 mb-0.5">Contact Phone</p>
+                        <p class="text-[#111111]">{{ shipping.whatsapp_number }}</p>
+                    </div>
+                    <div>
+                        <p class="micro-track text-[10px] uppercase text-neutral-400 mb-0.5">Contact Email</p>
+                        <p class="text-[#111111] break-all">{{ shipping.email }}</p>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </aside>
+    </div>
+
+    <!-- Next Steps & Actions -->
+    <section class="border border-neutral-200 bg-white rounded-sm p-6 sm:p-8 text-center space-y-5">
+        <div class="space-y-1.5 max-w-xl mx-auto">
+            <h3 class="wide-track text-xs uppercase font-semibold text-[#111111]">WHAT&rsquo;S NEXT?</h3>
+            <p class="text-xs sm:text-sm text-neutral-600 leading-relaxed">
+                Track your order progress anytime or reach out to our team for assistance.
+            </p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
+            <a href="{% url 'home' %}" class="w-full sm:w-auto bg-[#111111] text-white micro-track text-[10.5px] uppercase font-medium px-7 py-3.5 rounded-sm hover:bg-neutral-800 transition-colors">
+                CONTINUE SHOPPING
+            </a>
+            <a href="{% url 'track_order' %}" class="w-full sm:w-auto border border-[#111111] text-[#111111] micro-track text-[10.5px] uppercase font-medium px-7 py-3.5 rounded-sm hover:bg-[#111111] hover:text-white transition-colors">
+                TRACK MY ORDER
+            </a>
+            {% if store_info.whatsapp_number %}
+            <a href="https://wa.me/{{ store_info.whatsapp_number }}" target="_blank" rel="noopener noreferrer" class="w-full sm:w-auto border border-neutral-200 text-neutral-700 micro-track text-[10.5px] uppercase font-medium px-7 py-3.5 rounded-sm hover:border-black hover:text-black transition-colors">
+                CONTACT SUPPORT
+            </a>
+            {% elif admin.number %}
+            <a href="https://wa.me/{{ admin.number }}" target="_blank" rel="noopener noreferrer" class="w-full sm:w-auto border border-neutral-200 text-neutral-700 micro-track text-[10.5px] uppercase font-medium px-7 py-3.5 rounded-sm hover:border-black hover:text-black transition-colors">
+                CONTACT SUPPORT
+            </a>
+            {% endif %}
+        </div>
+    </section>
+
+</main>
+{% endblock %}

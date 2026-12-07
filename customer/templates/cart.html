@@ -1,0 +1,608 @@
+{% extends 'navbar.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block content %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Shopping Cart</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        .editorial-serif { font-family: 'Cormorant Garamond', Georgia, serif; }
+        .wide-track { font-family: 'Archivo', 'Inter', sans-serif; letter-spacing: 0.14em; }
+        .micro-track { font-family: 'Archivo', 'Inter', sans-serif; letter-spacing: 0.11em; }
+
+        .scrollable-content::-webkit-scrollbar {
+            width: 4px;
+        }
+        .scrollable-content::-webkit-scrollbar-track {
+            background: #f5f5f5;
+        }
+        .scrollable-content::-webkit-scrollbar-thumb {
+            background: #d4d4d4;
+            border-radius: 2px;
+        }
+        .scrollable-content::-webkit-scrollbar-thumb:hover {
+            background: #a3a3a3;
+        }
+
+        .product-item {
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* Black & White Minimalist Buttons */
+        .btn-primary {
+            background: #111111;
+            color: #FFFFFF;
+            transition: background 0.2s ease, transform 0.1s ease;
+        }
+        .btn-primary:hover {
+            background: #333333;
+        }
+        .btn-secondary {
+            background-color: #FFFFFF;
+            color: #111111;
+            border: 1px solid #e5e5e5;
+            transition: all 0.2s ease;
+        }
+        .btn-secondary:hover {
+            border-color: #111111;
+            background-color: #fafafa;
+        }
+
+        /* Custom Alert Modal */
+        .custom-alert {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #ffffff;
+            color: #111111;
+            padding: 2rem;
+            border-radius: 2px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+            z-index: 1000;
+            display: none;
+            border: 1px solid #111111;
+            text-align: center;
+            max-width: 90%;
+            width: 380px;
+        }
+        .custom-alert button {
+            background-color: #111111;
+            color: white;
+            padding: 0.75rem 2rem;
+            border-radius: 1px;
+            margin-top: 1.5rem;
+            cursor: pointer;
+            font-size: 11px;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            transition: background 0.2s;
+        }
+        .custom-alert button:hover {
+            background-color: #333333;
+        }
+
+        /* Loading Overlay (White & Black Theme) */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(4px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.3s ease-in-out;
+            opacity: 0;
+            visibility: hidden;
+        }
+        .loading-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        .loader {
+            width: 48px;
+            height: 48px;
+            border: 3px solid #e5e5e5;
+            border-top: 3px solid #111111;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Glow highlight for targeted items */
+        .glow-highlight {
+            background-color: #fafafa;
+            box-shadow: 0 0 0 2px #111111;
+            transition: all 0.4s ease;
+        }
+    </style>
+</head>
+<body class="antialiased bg-white text-[#111111]">
+    <div class="min-h-screen py-12 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-4xl mx-auto">
+            
+            <!-- Page Header -->
+            <div class="mb-10 text-center">
+                <span class="micro-track text-[10px] uppercase text-neutral-400 tracking-[0.25em] block mb-2">REVIEW &amp; CHECKOUT</span>
+                <h1 class="editorial-serif text-3xl sm:text-4xl font-semibold tracking-wide text-[#111111]">Your Shopping Bag</h1>
+            </div>
+
+            <div id="full-cart-content" {% if not activities %}style="display: none;"{% endif %}>
+                
+                <!-- Select All Bar -->
+                <div class="flex items-center justify-between pb-4 mb-6 border-b border-neutral-200">
+                    <div class="flex items-center space-x-3">
+                        <input type="checkbox" id="select-all" class="w-4 h-4 text-black accent-black rounded-none cursor-pointer">
+                        <label for="select-all" class="wide-track text-xs uppercase text-neutral-700 cursor-pointer select-none">Select All Items</label>
+                    </div>
+                    <span class="micro-track text-[11px] uppercase text-neutral-400">Items in Bag</span>
+                </div>
+
+                <!-- Cart Items List -->
+                <div id="cart-items" class="space-y-4 max-h-[55vh] overflow-y-auto scrollable-content pr-1">
+                    {% for item in activities %}
+                        <div id="activity-{{ item.id }}" class="product-item flex flex-col sm:flex-row items-start sm:items-center justify-between bg-white p-5 rounded-sm border border-neutral-200 hover:border-neutral-400" data-id="{{ item.id }}">
+                            <div class="flex items-center space-x-4 w-full sm:w-auto mb-4 sm:mb-0">
+                                <input type="checkbox" class="product-checkbox w-4 h-4 accent-black rounded-none flex-shrink-0 cursor-pointer" data-id="{{ item.id }}">
+                                <img src="{{ item.product.images.first.image.url }}" alt="{{ item.product.name }}" class="w-20 h-24 object-cover rounded-sm bg-neutral-100 flex-shrink-0">
+                                <div class="flex-grow min-w-0">
+                                    <h2 class="text-xs sm:text-sm font-medium text-neutral-900 truncate">{{ item.product.name|capfirst }}</h2>
+                                    <p class="text-neutral-500 text-[11px] mt-1">{{ item.details }}</p>
+                                    <div class="mt-2 flex items-center gap-3">
+                                        <span class="text-xs font-semibold text-neutral-900">{{ item.price|format_k }}</span>
+                                        <span class="text-[11px] text-neutral-400 font-medium">Qty: {{ item.quantity }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <button class="text-neutral-400 hover:text-red-600 p-2 transition-colors remove-item self-end sm:self-center" data-id="{{ item.id }}" aria-label="Remove item">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                            </button>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Coupon Section -->
+                <div class="mt-8 pt-6 border-t border-neutral-200">
+                    <div class="flex items-center space-x-3">
+                        <input type="text" placeholder="COUPON CODE" class="flex-grow p-3 border border-neutral-200 rounded-sm text-xs wide-track uppercase focus:outline-none focus:border-black placeholder:text-neutral-400 bg-transparent text-neutral-900" id="coupon-input" name="coupon_code">
+                        <button type="button" id="coupon-action-btn" class="btn-primary py-3 px-6 rounded-sm text-xs wide-track uppercase whitespace-nowrap">
+                            Apply
+                        </button>
+                    </div>
+                    <p id="coupon-message" class="text-[11px] mt-2 text-center hidden"></p>
+                </div>
+
+                <!-- Summary Totals Box -->
+                <div class="mt-8 bg-neutral-50 border border-neutral-200 p-6 rounded-sm space-y-4">
+                    <div class="flex justify-between text-xs wide-track uppercase text-neutral-600">
+                        <span>Subtotal</span>
+                        <span id="subtotal" class="font-medium text-neutral-900">₦0.00</span>
+                    </div>
+                    <div class="flex justify-between text-xs wide-track uppercase text-neutral-600">
+                        <span>Total Quantity</span>
+                        <span id="total-quantity" class="font-medium text-neutral-900">0</span>
+                    </div>
+                    <div class="border-t border-neutral-200 pt-4 flex justify-between items-baseline">
+                        <span class="wide-track text-xs uppercase font-semibold text-neutral-900">Total</span>
+                        <span id="total-price" class="text-xl sm:text-2xl font-semibold text-neutral-900">₦0.00</span>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="mt-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+                    <a href="{% url 'home' %}" class="btn-secondary py-3 px-6 rounded-sm text-xs wide-track uppercase inline-block text-center w-full sm:w-auto">
+                        &larr; Continue Shopping
+                    </a>
+                    <button type="button" id="proceed-to-checkout-btn" class="btn-primary py-3 px-8 rounded-sm text-xs wide-track uppercase text-center w-full sm:w-auto">
+                        Proceed to Checkout &rarr;
+                    </button>
+                </div>
+            </div>
+
+            <!-- Empty Cart Message -->
+            <div id="empty-cart-message" class="text-center py-20" {% if activities %}style="display: none;"{% endif %}>
+                <div class="w-12 h-12 mx-auto mb-4 text-neutral-300">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3.25" y="6.25" width="13.5" height="11.5" rx="1.5"/><path d="M7 6.25V4.75C7 3.09315 8.34315 1.75 10 1.75C11.6569 1.75 13 3.09315 13 4.75V6.25"/></svg>
+                </div>
+                <p class="wide-track text-xs uppercase text-neutral-500 mb-6 tracking-widest">Your shopping bag is empty.</p>
+                <a href="{% url 'home' %}" class="inline-block bg-[#111111] text-white px-8 py-3 rounded-sm text-xs wide-track uppercase hover:bg-neutral-800 transition-colors">
+                    Start Shopping
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Alert Box -->
+    <div id="custom-alert-box" class="custom-alert" role="alert" aria-live="assertive">
+        <p id="custom-alert-message" class="text-xs wide-track uppercase font-medium leading-relaxed"></p>
+        <button id="custom-alert-ok-btn" type="button">OK</button>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay">
+        <div class="loader"></div>
+    </div>
+
+    <!-- Script with Instant Navbar Cart Badge Counter Update on Removal -->
+    <script>
+        const CHECKOUT_URL = "{% url 'checkout' %}";
+        const APPLY_COUPON_URL = "{% url 'apply_coupon' %}";
+        const REMOVE_COUPON_URL = "{% url 'remove_coupon' %}";
+        const CSRF_TOKEN = '{{ csrf_token }}';
+
+        const initialCartItems = [
+            {% for item in activities %}
+            {
+                id: {{ item.id }},
+                name: "{{ item.product.name|escapejs }}",
+                price: {{ item.price }},
+                quantity: {{ item.quantity }},
+                originalPrice: {% if item.original_price %}{{ item.original_price }}{% else %}null{% endif %}
+            },
+            {% endfor %}
+        ];
+
+        let products = initialCartItems;
+        let appliedCoupon = {{ applied_coupon|safe }};
+
+        const couponInputField = document.getElementById('coupon-input');
+        const couponActionButton = document.getElementById('coupon-action-btn');
+        const couponMessageElement = document.getElementById('coupon-message');
+        const loadingOverlay = document.getElementById('loading-overlay');
+
+        function showLoadingOverlay() {
+            loadingOverlay.classList.add('show');
+        }
+
+        function hideLoadingOverlay() {
+            loadingOverlay.classList.remove('show');
+        }
+
+        function showAlert(message, isSuccess = false) {
+            const alertBox = document.getElementById('custom-alert-box');
+            const alertMessage = document.getElementById('custom-alert-message');
+            const alertOkBtn = document.getElementById('custom-alert-ok-btn');
+
+            alertMessage.textContent = message;
+            alertBox.style.display = 'block';
+
+            const newBtn = alertOkBtn.cloneNode(true);
+            alertOkBtn.parentNode.replaceChild(newBtn, alertOkBtn);
+            newBtn.addEventListener('click', () => alertBox.style.display = 'none');
+        }
+
+        function showCouponMessage(message, isError = false) {
+            couponMessageElement.textContent = message;
+            couponMessageElement.classList.remove('hidden', 'text-red-600', 'text-neutral-900');
+            if (isError) {
+                couponMessageElement.classList.add('text-red-600');
+            } else {
+                couponMessageElement.classList.add('text-neutral-900');
+            }
+            couponMessageElement.style.display = 'block';
+            setTimeout(() => {
+                couponMessageElement.style.display = 'none';
+            }, 3000);
+        }
+
+        function updateTotalWithCoupon(subtotal) {
+            if (!appliedCoupon) return subtotal;
+
+            let discount = appliedCoupon.is_percent
+                ? (appliedCoupon.amount / 100) * subtotal
+                : appliedCoupon.amount;
+
+            let final = subtotal - discount;
+            return final < 0 ? 0 : final;
+        }
+
+        function updateCouponDisplay() {
+            let couponLine = document.getElementById("coupon-line");
+
+            if (!appliedCoupon) {
+                if (couponLine) couponLine.remove();
+                return;
+            }
+
+            const container = document.querySelector(".mt-8.bg-neutral-50");
+
+            if (!couponLine) {
+                couponLine = document.createElement("div");
+                couponLine.id = "coupon-line";
+                couponLine.className = "flex justify-between text-xs wide-track uppercase text-neutral-600";
+                const totalPriceDiv = container.querySelector('.border-t.border-neutral-200');
+                if (totalPriceDiv) {
+                    container.insertBefore(couponLine, totalPriceDiv);
+                } else {
+                    container.appendChild(couponLine);
+                }
+            }
+
+            const label = "Coupon";
+            const discountText = appliedCoupon.is_percent
+                ? `-${appliedCoupon.amount}%`
+                : `-₦${appliedCoupon.amount.toLocaleString()}`;
+
+            couponLine.innerHTML = `
+                <span>${label} (${appliedCoupon.code})</span>
+                <span class="text-neutral-900 font-medium">${discountText}</span>
+            `;
+        }
+
+        function updateCartTotals() {
+            let subtotal = 0;
+            let quantity = 0;
+
+            document.querySelectorAll('.product-checkbox:checked').forEach(cb => {
+                const id = parseInt(cb.dataset.id);
+                const product = products.find(p => p.id === id);
+                if (product) {
+                    subtotal += product.price * product.quantity;
+                    quantity += product.quantity;
+                }
+            });
+
+            const discountedTotal = updateTotalWithCoupon(subtotal);
+
+            document.getElementById('subtotal').textContent = `₦${subtotal.toLocaleString()}`;
+            document.getElementById('total-quantity').textContent = quantity;
+            document.getElementById('total-price').textContent = `₦${discountedTotal.toLocaleString()}`;
+
+            updateCouponDisplay();
+        }
+
+        function setupCheckboxLogic() {
+            const master = document.getElementById('select-all');
+            const boxes = document.querySelectorAll('.product-checkbox');
+
+            if (master) {
+                master.addEventListener('change', () => {
+                    boxes.forEach(cb => cb.checked = master.checked);
+                    updateCartTotals();
+                });
+            }
+
+            boxes.forEach(cb => {
+                cb.addEventListener('change', () => {
+                    const allChecked = Array.from(boxes).every(c => c.checked);
+                    if (master) master.checked = allChecked;
+                    updateCartTotals();
+                });
+            });
+        }
+
+        function updateCartDisplay() {
+            const full = document.getElementById('full-cart-content');
+            const empty = document.getElementById('empty-cart-message');
+
+            if (products.length === 0) {
+                full.style.display = 'none';
+                empty.style.display = 'block';
+            } else {
+                full.style.display = 'block';
+                empty.style.display = 'none';
+            }
+        }
+
+        function updateCouponUI() {
+            if (appliedCoupon) {
+                couponInputField.value = appliedCoupon.code;
+                couponActionButton.textContent = 'Remove';
+                couponActionButton.classList.remove('btn-primary');
+                couponActionButton.classList.add('bg-neutral-200', 'text-neutral-800', 'hover:bg-neutral-300');
+                couponInputField.readOnly = true;
+            } else {
+                couponInputField.value = '';
+                couponActionButton.textContent = 'Apply';
+                couponActionButton.classList.remove('bg-neutral-200', 'text-neutral-800', 'hover:bg-neutral-300');
+                couponActionButton.classList.add('btn-primary');
+                couponInputField.readOnly = false;
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            updateCouponUI();
+            setupCheckboxLogic();
+            updateCartTotals();
+            updateCartDisplay();
+
+            // Remove item from cart with instant navbar badge update
+            document.querySelectorAll('.remove-item').forEach(button => {
+                button.addEventListener('click', function () {
+                    const id = this.dataset.id;
+
+                    fetch(`/cart/remove/${id}/`, {
+                        method: "POST",
+                        headers: {
+                            "X-CSRFToken": CSRF_TOKEN,
+                            "Content-Type": "application/json"
+                        }
+                    })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success) {
+                            products = products.filter(p => p.id !== parseInt(id));
+                            this.closest(".product-item").remove();
+                            setupCheckboxLogic();
+                            updateCartTotals();
+                            updateCartDisplay();
+
+                            // Instant Navbar Cart Badge Update
+                            const badge = document.getElementById('nav-cart-badge');
+                            if (badge) {
+                                if (data.cart_count > 0) {
+                                    badge.textContent = data.cart_count;
+                                    badge.classList.remove('hidden');
+                                    badge.classList.add('flex', 'scale-125');
+                                    setTimeout(() => badge.classList.remove('scale-125'), 250);
+                                } else {
+                                    badge.classList.add('hidden');
+                                    badge.classList.remove('flex');
+                                }
+                            }
+
+                            showAlert(data.message || "Removed!", true);
+                        } else {
+                            showAlert(data.message || "Failed to remove.", false);
+                        }
+                    })
+                    .catch(() => showAlert("Error removing item.", false));
+                });
+            });
+
+            const checkoutBtn = document.getElementById('proceed-to-checkout-btn');
+            if (checkoutBtn) {
+                checkoutBtn.addEventListener('click', function (e) {
+                    const selected = document.querySelectorAll('.product-checkbox:checked');
+                    const ids = Array.from(selected).map(cb => parseInt(cb.dataset.id));
+
+                    if (ids.length === 0) {
+                        e.preventDefault();
+                        showAlert("Please select at least one item to checkout.", false);
+                        return;
+                    }
+
+                    showLoadingOverlay();
+
+                    fetch(CHECKOUT_URL, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': CSRF_TOKEN,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ activity_ids: ids })
+                    })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success && data.redirect_url) {
+                            window.location.href = data.redirect_url;
+                        } else {
+                            hideLoadingOverlay();
+                            showAlert(data.message || "Checkout failed.", false);
+                        }
+                    })
+                    .catch(() => {
+                        hideLoadingOverlay();
+                        showAlert("Error during checkout.", false);
+                    });
+                });
+            }
+
+            if (couponActionButton && couponInputField) {
+                couponActionButton.addEventListener('click', function (e) {
+                    e.preventDefault();
+
+                    const code = couponInputField.value.trim();
+
+                    if (couponActionButton.textContent === 'Remove') {
+                        fetch(REMOVE_COUPON_URL, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRFToken': CSRF_TOKEN,
+                                'Content-Type': 'application/json'
+                            }
+                        })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.success) {
+                                appliedCoupon = null;
+                                updateCartTotals();
+                                updateCouponUI();
+                                showCouponMessage("Coupon removed successfully!", false);
+                            } else {
+                                showCouponMessage("Failed to remove coupon. Please try again.", true);
+                            }
+                        })
+                        .catch(() => {
+                            showCouponMessage("Error removing coupon. Please try again.", true);
+                        });
+
+                    } else {
+                        if (!code) {
+                            showCouponMessage("Please enter a coupon code.", true);
+                            appliedCoupon = null;
+                            updateCartTotals();
+                            updateCouponUI();
+                            return;
+                        }
+
+                        fetch(APPLY_COUPON_URL, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRFToken': CSRF_TOKEN
+                            },
+                            body: JSON.stringify({ coupon_code: code })
+                        })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.success) {
+                                const parsedAmount = parseFloat(data.amount);
+                                if (isNaN(parsedAmount)) {
+                                    appliedCoupon = null;
+                                    updateCartTotals();
+                                    updateCouponUI();
+                                    showCouponMessage("Invalid coupon amount received from server.", true);
+                                    return;
+                                }
+
+                                appliedCoupon = {
+                                    code: data.code,
+                                    amount: parsedAmount,
+                                    is_percent: data.is_percent === true || data.is_percent === "true"
+                                };
+
+                                updateCartTotals();
+                                updateCouponUI();
+                                showCouponMessage("Coupon applied successfully!", false);
+                            } else {
+                                appliedCoupon = null;
+                                updateCartTotals();
+                                updateCouponUI();
+                                showCouponMessage(data.message || "Invalid coupon.", true);
+                            }
+                        })
+                        .catch(() => {
+                            appliedCoupon = null;
+                            updateCartTotals();
+                            updateCouponUI();
+                            showCouponMessage("Error while applying coupon. Please try again.", true);
+                        });
+                    }
+                });
+            }
+        });
+    </script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const hash = window.location.hash;
+            if (hash.startsWith("#activity-")) {
+                const activityElement = document.querySelector(hash);
+                if (activityElement) {
+                    activityElement.classList.add("glow-highlight");
+                    activityElement.scrollIntoView({ behavior: "smooth", block: "center" });
+                    setTimeout(() => {
+                        activityElement.classList.remove("glow-highlight");
+                    }, 60000);
+                }
+            }
+        });
+    </script>
+</body>
+</html>
+{% endblock %}

@@ -1,0 +1,658 @@
+{% load l10n %}
+{# Data handed from Django to JavaScript. |escapejs makes every value safe inside the JSON strings. #}
+<script id="productImageData" type="application/json">
+[
+    {% for image in product.images.all %}
+    {"url": "{{ image.image.url|escapejs }}", "type": "{{ image.type|escapejs }}"}{% if not forloop.last %},{% endif %}
+    {% endfor %}
+]
+</script>
+
+<script id="productVideoData" type="application/json">
+[
+    {% for video in product.videos.all %}
+    {"url": "{{ video.video.url|escapejs }}"}{% if not forloop.last %},{% endif %}
+    {% endfor %}
+]
+</script>
+
+<script id="userAuthData" type="application/json">
+{
+    "isAuthenticated": {% if request.user.is_authenticated %}true{% else %}false{% endif %},
+    "isAdmin": {% if is_admin %}true{% else %}false{% endif %}
+}
+</script>
+
+<script>
+// =====================================================================
+// Shared helpers
+// =====================================================================
+const userAuthData = JSON.parse(document.getElementById('userAuthData').textContent);
+
+// null means "unlimited stock"
+const productLimit = {{ product.limit|default_if_none:"null"|unlocalize }};
+
+function showMessage(message, type) {
+    const messageBox = document.createElement('div');
+    messageBox.textContent = message;
+    const base = 'fixed bottom-4 right-4 z-50 max-w-xs px-5 py-3 rounded-sm shadow-sm border text-[11px] wide-track uppercase transition-all duration-300 opacity-0 translate-y-2';
+    const look = type === 'success'
+        ? 'bg-[#111111] text-white border-[#111111]'
+        : 'bg-white text-[#111111] border-[#111111]';
+    messageBox.className = `${base} ${look}`;
+    document.body.appendChild(messageBox);
+
+    requestAnimationFrame(() => {
+        messageBox.classList.remove('opacity-0', 'translate-y-2');
+    });
+    setTimeout(() => {
+        messageBox.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => messageBox.remove(), 300);
+    }, 2700);
+}
+
+function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str == null ? '' : str;
+    return div.innerHTML;
+}
+
+// =====================================================================
+// Gallery: images first (Main image first), then videos
+// =====================================================================
+const productImagesData = JSON.parse(document.getElementById('productImageData').textContent);
+const productVideosData = JSON.parse(document.getElementById('productVideoData').textContent);
+
+const PLACEHOLDER_IMAGE = "https://placehold.co/600x600/E0E0E0/333333?text=No+Image";
+
+// Every item is { type: 'image' | 'video', url }
+const mediaItems = [];
+
+const mainImageObj = productImagesData.find(img => img.type === 'Main');
+if (mainImageObj) {
+    mediaItems.push({ type: 'image', url: mainImageObj.url });
+}
+productImagesData.forEach(img => {
+    if (!mainImageObj || img.url !== mainImageObj.url) {
+        mediaItems.push({ type: 'image', url: img.url });
+    }
+});
+productVideosData.forEach(video => {
+    mediaItems.push({ type: 'video', url: video.url });
+});
+if (mediaItems.length === 0) {
+    mediaItems.push({ type: 'image', url: PLACEHOLDER_IMAGE });
+}
+
+// A still frame for a video (Cloudinary serves a video as an image when the extension is .jpg)
+function videoPosterUrl(url) {
+    return url.replace(/\.(mp4|mov|webm|m4v)(\?.*)?$/i, '.jpg');
+}
+
+let currentMediaIndex = 0;
+
+const mainProductImage = document.getElementById('mainProductImage');
+const mainProductVideo = document.getElementById('mainProductVideo');
+const thumbnailGallery = document.getElementById('thumbnailGallery');
+const prevImageBtn = document.getElementById('prevImageBtn');
+const nextImageBtn = document.getElementById('nextImageBtn');
+
+function generateThumbnails() {
+    thumbnailGallery.innerHTML = '';
+    mediaItems.forEach((item, index) => {
+        const thumb = document.createElement('div');
+        thumb.className = 'thumbnail relative w-20 h-20 shrink-0 overflow-hidden rounded-lg cursor-pointer border-2 border-transparent hover:border-[#111111] transition-all duration-200 bg-neutral-100';
+        thumb.dataset.mediaIndex = index;
+        thumb.setAttribute('role', 'button');
+        thumb.setAttribute('tabindex', '0');
+        thumb.setAttribute('aria-label', item.type === 'video' ? `Play video ${index + 1}` : `View image ${index + 1}`);
+
+        const img = document.createElement('img');
+        img.className = 'w-full h-full object-cover';
+        img.alt = item.type === 'video' ? `Video ${index + 1}` : `Thumbnail View ${index + 1}`;
+        img.src = item.type === 'video' ? videoPosterUrl(item.url) : item.url;
+        // If a video frame can't be loaded, keep a dark tile so the play icon still shows
+        img.addEventListener('error', () => {
+            img.remove();
+            thumb.classList.add('bg-neutral-800');
+        });
+        thumb.appendChild(img);
+
+        if (item.type === 'video') {
+            const overlay = document.createElement('div');
+            overlay.className = 'absolute inset-0 flex items-center justify-center bg-black/30';
+            overlay.innerHTML = '<span class="w-7 h-7 rounded-full bg-white/90 flex items-center justify-center"><svg width="12" height="12" viewBox="0 0 24 24" fill="#111111"><path d="M8 5v14l11-7z"/></svg></span>';
+            thumb.appendChild(overlay);
+        }
+
+        thumb.addEventListener('click', () => showMedia(index));
+        thumb.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                showMedia(index);
+            }
+        });
+        thumbnailGallery.appendChild(thumb);
+    });
+}
+
+// Show one item in the main area (image or video)
+function showMedia(index) {
+    currentMediaIndex = index;
+    const item = mediaItems[index];
+
+    if (item.type === 'video') {
+        mainProductImage.classList.add('hidden');
+        mainProductVideo.classList.remove('hidden');
+        if (mainProductVideo.dataset.src !== item.url) {
+            mainProductVideo.pause();
+            mainProductVideo.dataset.src = item.url;
+            mainProductVideo.poster = videoPosterUrl(item.url);
+            mainProductVideo.src = item.url;
+            mainProductVideo.load();
+        }
+    } else {
+        mainProductVideo.pause();
+        mainProductVideo.classList.add('hidden');
+        mainProductImage.classList.remove('hidden');
+        mainProductImage.src = item.url;
+    }
+    updateThumbnailActiveState();
+}
+
+function updateThumbnailActiveState() {
+    thumbnailGallery.querySelectorAll('.thumbnail').forEach((thumb, index) => {
+        thumb.classList.toggle('border-[#111111]', index === currentMediaIndex);
+    });
+}
+
+function showNextImage() {
+    showMedia((currentMediaIndex + 1) % mediaItems.length);
+}
+
+function showPreviousImage() {
+    showMedia((currentMediaIndex - 1 + mediaItems.length) % mediaItems.length);
+}
+
+// Thumbnails (large screens) and arrows (phones) are switched purely by CSS classes in the template.
+// With a single item there is nothing to browse, so both are removed.
+if (mediaItems.length > 1) {
+    generateThumbnails();
+    prevImageBtn.addEventListener('click', showPreviousImage);
+    nextImageBtn.addEventListener('click', showNextImage);
+} else {
+    thumbnailGallery.remove();
+    prevImageBtn.remove();
+    nextImageBtn.remove();
+}
+showMedia(0);
+
+// =====================================================================
+// Average rating stars (supports half stars)
+// =====================================================================
+(function renderAverageStars() {
+    const el = document.getElementById('avgStars');
+    if (!el) return;
+    let rating = parseFloat(el.dataset.rating);
+    if (isNaN(rating)) rating = 0;
+    rating = Math.round(Math.max(0, Math.min(5, rating)) * 2) / 2; // nearest half
+
+    let html = '';
+    for (let i = 1; i <= 5; i++) {
+        if (rating >= i) html += '<i class="fas fa-star"></i>';
+        else if (rating >= i - 0.5) html += '<i class="fas fa-star-half-alt"></i>';
+        else html += '<i class="far fa-star"></i>';
+    }
+    el.innerHTML = html;
+    el.setAttribute('aria-label', `Rated ${rating} out of 5`);
+})();
+
+// =====================================================================
+// Quantity + Add to cart
+// =====================================================================
+function updateQuantity(change) {
+    const quantityInput = document.getElementById('quantity');
+    let current = parseInt(quantityInput.value, 10);
+    if (isNaN(current)) current = 1;
+
+    let next = current + change;
+    if (next < 1) next = 1;
+
+    if (productLimit !== null && next > productLimit) {
+        showMessage(`Product limit of ${productLimit} reached`, "error");
+        return;
+    }
+    quantityInput.value = next;
+}
+
+// Update the navbar cart badge (#nav-cart-badge in navbar.html)
+function updateCartBadge(count) {
+    const badge = document.getElementById('nav-cart-badge');
+    if (!badge || count === undefined || count === null) return;
+
+    if (Number(count) > 0) {
+        badge.textContent = count;
+        badge.classList.remove('hidden');
+        badge.classList.add('flex', 'scale-125');
+        setTimeout(() => badge.classList.remove('scale-125'), 250);
+    } else {
+        badge.classList.add('hidden');
+        badge.classList.remove('flex');
+    }
+}
+
+function addToCart() {
+    const button = document.getElementById('addToCartBtn');
+    const quantity = parseInt(document.getElementById('quantity').value, 10);
+    const sizeEl = document.getElementById('sizes');
+    const colorEl = document.getElementById('colors');
+    const size = sizeEl ? sizeEl.value : null;
+    const color = colorEl ? colorEl.value : null;
+
+    if (isNaN(quantity) || quantity <= 0) {
+        showMessage("Please select a valid quantity", "error");
+        return;
+    }
+    if (productLimit !== null && quantity > productLimit) {
+        showMessage(`Product limit surpassed (max: ${productLimit})`, "error");
+        return;
+    }
+    if (sizeEl && !size) {
+        showMessage("Please select a size", "error");
+        return;
+    }
+    if (colorEl && !color) {
+        showMessage("Please select a color", "error");
+        return;
+    }
+
+    if (button) button.disabled = true; // stop double clicks while the request is running
+
+    fetch("{% url 'add_to_cart' product.id %}", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": "{{ csrf_token }}",
+        },
+        body: JSON.stringify({ quantity, size, color }),
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            updateCartBadge(data.cart_count);
+            showMessage(data.message || "Product added to cart!", "success");
+        } else {
+            showMessage(data.message || "Something went wrong", "error");
+        }
+    })
+    .catch(error => {
+        showMessage("Error adding to cart", "error");
+        console.error(error);
+    })
+    .finally(() => {
+        if (button) button.disabled = false;
+    });
+}
+
+// =====================================================================
+// Discount percentage badge
+// =====================================================================
+(function updateDiscountPercentageDisplay() {
+    const priceElement = document.querySelector('[data-price]');
+    const discountedPriceElement = document.querySelector('[data-discounted-price]');
+    const discountPercentageSpan = document.getElementById('discountPercentage');
+
+    if (priceElement && discountedPriceElement && discountPercentageSpan) {
+        const originalPrice = parseFloat(priceElement.dataset.price);
+        const discountedPrice = parseFloat(discountedPriceElement.dataset.discountedPrice);
+
+        if (!isNaN(originalPrice) && !isNaN(discountedPrice) && originalPrice > 0 && discountedPrice < originalPrice) {
+            const percentage = ((originalPrice - discountedPrice) / originalPrice) * 100;
+            discountPercentageSpan.textContent = `(${percentage.toFixed(0)}% Off)`;
+        } else {
+            discountPercentageSpan.textContent = '';
+        }
+    }
+})();
+
+// =====================================================================
+// Reviews: star picker
+// =====================================================================
+const starRatingContainer = document.getElementById('starRating');
+const selectedRatingInput = document.getElementById('selectedRating');
+const numStars = 5;
+const STAR_PATH = 'M12 .587l3.668 7.568 8.332 1.151-6.064 5.828 1.48 8.279L12 18.896l-7.416 3.817 1.48-8.279-6.064-5.828 8.332-1.151z';
+
+for (let i = 1; i <= numStars; i++) {
+    const star = document.createElement('span');
+    star.classList.add('cursor-pointer', 'text-neutral-300', 'hover:text-neutral-900', 'transition-colors', 'duration-200');
+    star.innerHTML = `<svg class="w-6 h-6 fill-current" viewBox="0 0 24 24"><path d="${STAR_PATH}"/></svg>`;
+    star.dataset.value = i;
+    // Clicking the star that is already selected clears the rating (rating is optional)
+    star.addEventListener('click', () => setRating(parseInt(selectedRatingInput.value, 10) === i ? 0 : i));
+    star.addEventListener('mouseover', () => highlightStars(i));
+    star.addEventListener('mouseout', () => highlightStars(selectedRatingInput.value));
+    starRatingContainer.appendChild(star);
+}
+
+function setRating(rating) {
+    selectedRatingInput.value = rating;
+    highlightStars(rating);
+}
+
+function highlightStars(rating) {
+    const stars = starRatingContainer.children;
+    for (let i = 0; i < stars.length; i++) {
+        const on = parseInt(stars[i].dataset.value, 10) <= rating;
+        stars[i].classList.toggle('text-neutral-900', on);
+        stars[i].classList.toggle('text-neutral-300', !on);
+    }
+}
+
+// =====================================================================
+// Reviews: submit
+// =====================================================================
+document.getElementById('reviewForm').addEventListener('submit', function (event) {
+    event.preventDefault();
+
+    const thought = document.getElementById('reviewThought').value.trim();
+    const rating = document.getElementById('selectedRating').value;
+
+    {% if request.user.is_authenticated %}
+        const email = "";
+    {% else %}
+        const emailField = document.getElementById('reviewerEmail');
+        const email = emailField ? emailField.value.trim() : '';
+        if (!email) {
+            showMessage("Please enter your email.", "error");
+            return;
+        }
+    {% endif %}
+
+    // Only the comment is required. A rating of 0 means "no rating" (e.g. a question).
+    if (!thought) {
+        showMessage("Please write a comment.", "error");
+        return;
+    }
+
+    const submitBtn = this.querySelector('button[type="submit"]');
+    submitBtn.disabled = true; // stops double submits while the request is running
+
+    fetch("{% url 'ajax_create_comment' %}", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": "{{ csrf_token }}"
+        },
+        body: JSON.stringify({
+            gmail: email,
+            comment: thought,
+            rating: rating,
+            product_id: "{{ product.id }}"
+        })
+    })
+    .then(response => {
+        if (!response.ok) throw new Error(`HTTP status ${response.status}`);
+        return response.json();
+    })
+    .then(data => {
+        if (data.success) {
+            addReviewToDisplay(data.display_name, data.comment, parseInt(data.rating, 10), data.comment_id);
+            showMessage("Your comment has been posted!", "success");
+            document.getElementById('reviewForm').reset();
+            setRating(0);
+        } else {
+            showMessage(data.message || "Something went wrong.", "error");
+        }
+    })
+    .catch(error => {
+        console.error(error);
+        showMessage("Failed to post comment. Try again.", "error");
+    })
+    .finally(() => {
+        submitBtn.disabled = false;
+    });
+});
+
+// =====================================================================
+// Reviews: add / delete / reply
+// =====================================================================
+const TRASH_ICON = '<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>';
+const REPLY_ICON = '<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M7.707 3.293a1 1 0 010 1.414L5.414 7H14a1 1 0 110 2H5.414l2.293 2.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>';
+
+function addReviewToDisplay(displayName, thought, rating, commentId = null) {
+    const reviewsList = document.getElementById('reviewsList');
+
+    // Remove the "No reviews yet" message if it exists
+    const noReviewsMessage = document.querySelector('#reviewsList > p');
+    if (noReviewsMessage) noReviewsMessage.remove();
+
+    const newReviewDiv = document.createElement('div');
+    const displayId = commentId || `temp-${Date.now()}`;
+    newReviewDiv.className = 'bg-neutral-50 p-4 rounded-sm border border-neutral-200 relative';
+    newReviewDiv.id = `comment-${displayId}`;
+    newReviewDiv.dataset.kind = 'review';
+
+    // No stars at all for a comment without a rating
+    let starsHtml = '';
+    if (rating > 0) {
+        for (let i = 1; i <= numStars; i++) {
+            starsHtml += `<svg class="w-4 h-4 fill-current ${i <= rating ? 'text-neutral-900' : 'text-neutral-300'}" viewBox="0 0 24 24"><path d="${STAR_PATH}"/></svg>`;
+        }
+    }
+
+    const nameHtml = userAuthData.isAdmin
+        ? `<span class="font-semibold text-xs wide-track uppercase text-neutral-900 mr-2 bg-neutral-200 px-2 py-0.5">Admin</span>`
+        : `<span class="font-medium text-xs text-neutral-800 mr-2">${escapeHtml(displayName)}</span>`;
+
+    const replyBtnHtml = userAuthData.isAdmin
+        ? `<button type="button" aria-label="Reply" onclick="showReplyForm('${displayId}')" class="text-neutral-600 hover:text-black focus:outline-none p-1 transition-colors">${REPLY_ICON}</button>`
+        : '<span></span>';
+
+    const replyFormHtml = userAuthData.isAdmin
+        ? `<div id="replyForm-${displayId}" class="reply-form-container mt-4 p-3 bg-white rounded-sm border border-neutral-200 hidden">
+                <h4 class="wide-track text-[11px] uppercase font-semibold text-neutral-700 mb-2">Your Reply:</h4>
+                <textarea class="reply-textarea shadow-none border border-neutral-200 rounded-sm w-full py-2 px-3 text-neutral-800 text-xs leading-tight focus:outline-none focus:border-black" rows="2" placeholder="Write your reply..."></textarea>
+                <button type="button" onclick="submitReply('${displayId}', this.previousElementSibling.value, this.closest('.reply-form-container'))" class="mt-2 bg-[#111111] text-white py-1.5 px-4 rounded-sm text-[10px] wide-track uppercase hover:bg-neutral-800 transition-colors">
+                    Post Reply
+                </button>
+            </div>`
+        : '';
+
+    newReviewDiv.innerHTML = `
+        <div class="flex items-center mb-2">${nameHtml}</div>
+        <div class="flex flex-wrap items-center justify-between mb-2 text-neutral-900">
+            <div class="flex flex-wrap text-xs">${starsHtml}</div>
+            <span class="text-[11px] text-neutral-400">Just now</span>
+        </div>
+        <p class="text-neutral-700 text-xs">"${escapeHtml(thought)}"</p>
+        <div class="flex justify-between items-center mt-3">
+            ${replyBtnHtml}
+            <button type="button" aria-label="Delete review" onclick="deleteComment('${displayId}', this.closest('[data-kind]'))" class="text-neutral-400 hover:text-red-600 focus:outline-none p-1 transition-colors">${TRASH_ICON}</button>
+        </div>
+        <div class="replies-container mt-3 space-y-3"></div>
+        ${replyFormHtml}`;
+    reviewsList.prepend(newReviewDiv);
+}
+
+function checkIfNoReviews() {
+    const reviewsList = document.getElementById('reviewsList');
+    if (reviewsList.querySelectorAll(':scope > [data-kind="review"]').length === 0) {
+        const msg = document.createElement('p');
+        msg.className = 'text-neutral-500 text-xs';
+        msg.textContent = 'No reviews yet. Be the first to leave one!';
+        reviewsList.appendChild(msg);
+    }
+}
+
+function deleteComment(id, element) {
+    if (!element) return;
+    if (!confirm("Are you sure you want to delete this?")) return;
+
+    // A temporary (never saved) review only exists in the page
+    if (String(id).startsWith("temp-")) {
+        element.remove();
+        showMessage("Comment removed.", "success");
+        checkIfNoReviews();
+        return;
+    }
+
+    const isReply = element.dataset.kind === 'reply';
+    const url = isReply ? "{% url 'delete_reply' %}" : "{% url 'delete_comment' %}";
+    const paramKey = isReply ? "reply_id" : "comment_id";
+
+    fetch(url, {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": "{{ csrf_token }}",
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: new URLSearchParams({ [paramKey]: id })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            element.remove();
+            showMessage("Deleted successfully.", "success");
+            checkIfNoReviews();
+        } else {
+            showMessage(data.message || "Failed to delete.", "error");
+        }
+    })
+    .catch(error => {
+        console.error(error);
+        showMessage("Error deleting. Try again.", "error");
+    });
+}
+
+function showReplyForm(commentId) {
+    const form = document.getElementById(`replyForm-${commentId}`);
+    if (form) {
+        form.classList.toggle('hidden');
+        if (!form.classList.contains('hidden')) {
+            const textarea = form.querySelector('.reply-textarea');
+            textarea.value = '';
+            textarea.focus();
+        }
+    }
+}
+
+function submitReply(commentId, replyText, replyFormElement) {
+    if (!replyText.trim()) {
+        showMessage("Reply cannot be empty.", "error");
+        return;
+    }
+
+    fetch("{% url 'ajax_create_reply' %}", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": "{{ csrf_token }}"
+        },
+        body: JSON.stringify({
+            comment_id: commentId,
+            reply_text: replyText
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            const commentElement = document.getElementById(`comment-${commentId}`);
+            const container = commentElement.querySelector('.replies-container');
+
+            const newReply = document.createElement('div');
+            newReply.id = `reply-${data.reply_id}`;
+            newReply.dataset.kind = 'reply';
+            newReply.className = 'mt-3 p-3 bg-white rounded-sm border border-neutral-200 relative';
+            newReply.innerHTML = `
+                <div class="flex items-center mb-1">
+                    <span class="font-semibold text-xs wide-track uppercase text-neutral-900 mr-2">Admin</span>
+                    <span class="text-[11px] text-neutral-400">Just now</span>
+                </div>
+                <p class="text-neutral-700 text-xs">"${escapeHtml(data.reply_text)}"</p>
+                <button type="button" aria-label="Delete reply" onclick="deleteComment('${data.reply_id}', this.closest('[data-kind]'))" class="absolute bottom-2 right-2 text-neutral-400 hover:text-red-600 focus:outline-none p-1 transition-colors">${TRASH_ICON}</button>
+            `;
+            container.appendChild(newReply);
+            replyFormElement.classList.add('hidden');
+            replyFormElement.querySelector('.reply-textarea').value = '';
+            showMessage("Reply posted successfully!", "success");
+        } else {
+            showMessage(data.message || "Failed to post reply.", "error");
+        }
+    })
+    .catch(error => {
+        console.error(error);
+        showMessage("Error posting reply. Try again.", "error");
+    });
+}
+
+// =====================================================================
+// "More Like This" card slideshows
+// =====================================================================
+const allGoodImages = {};            // goodId -> [urls]
+const autoSlideshowTimers = {};      // goodId -> interval id
+const slideshowRestartTimers = {};   // goodId -> timeout id
+const AUTO_SLIDESHOW_INTERVAL = 3000;
+
+function changeImage(id, direction, goodImages) {
+    const img = document.getElementById(id);
+    if (!img || goodImages.length === 0) return;
+
+    // The current position is stored on the element, so similar-looking URLs can never be confused
+    const currentIndex = parseInt(img.dataset.index || '0', 10);
+    const nextIndex = (currentIndex + direction + goodImages.length) % goodImages.length;
+    img.src = goodImages[nextIndex];
+    img.dataset.index = nextIndex;
+}
+
+function startAutoSlideshow(id, goodImages, cardNumber) {
+    stopAutoSlideshow(cardNumber);
+    if (goodImages.length > 1) {
+        autoSlideshowTimers[cardNumber] = setInterval(() => {
+            changeImage(id, 1, goodImages);
+        }, AUTO_SLIDESHOW_INTERVAL);
+    }
+}
+
+function stopAutoSlideshow(cardNumber) {
+    if (autoSlideshowTimers[cardNumber]) {
+        clearInterval(autoSlideshowTimers[cardNumber]);
+        delete autoSlideshowTimers[cardNumber];
+    }
+}
+
+// Manual change pauses the auto slideshow briefly, then resumes it (only one pending restart per card)
+function manualChangeImage(id, direction, cardNumber) {
+    const goodImages = allGoodImages[cardNumber];
+    if (!goodImages || goodImages.length <= 1) return;
+
+    stopAutoSlideshow(cardNumber);
+    clearTimeout(slideshowRestartTimers[cardNumber]);
+    changeImage(id, direction, goodImages);
+    slideshowRestartTimers[cardNumber] = setTimeout(() => {
+        startAutoSlideshow(id, goodImages, cardNumber);
+    }, 2000);
+}
+
+function initSlideshow(goodId) {
+    const id = 'img' + goodId;
+    const img = document.getElementById(id);
+    const images = allGoodImages[goodId] || [];
+    if (!img || images.length === 0) return;
+
+    // Work out which image the card is currently showing (the cover picked by the template)
+    const idx = images.findIndex(u => new URL(u, window.location.href).href === img.src);
+    img.dataset.index = idx === -1 ? 0 : idx;
+
+    startAutoSlideshow(id, images, goodId);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    {% for good in goods %}
+    allGoodImages[{{ good.id }}] = [
+        {% for image in good.images.all %}"{{ image.image.url|escapejs }}"{% if not forloop.last %}, {% endif %}{% endfor %}
+    ];
+    initSlideshow({{ good.id }});
+    {% endfor %}
+});
+</script>

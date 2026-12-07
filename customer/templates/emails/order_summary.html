@@ -1,0 +1,237 @@
+{% load custom_filters %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="x-apple-disable-message-reformatting">
+    <meta name="color-scheme" content="light only">
+    <title>Your {{ store_info.store_name|default:"DIDDY" }} Order Summary</title>
+    <!-- Web fonts (clients that block these fall back to Georgia / Arial) -->
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body { margin: 0; padding: 0; width: 100% !important; -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+        table { border-collapse: collapse; mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+        img { border: 0; outline: none; text-decoration: none; -ms-interpolation-mode: bicubic; }
+        a { color: #111111; }
+
+        @media screen and (max-width: 620px) {
+            .email-container { width: 100% !important; }
+            .px { padding-left: 22px !important; padding-right: 22px !important; }
+            .items-table td, .items-table th { font-size: 12px !important; padding: 10px 6px !important; }
+            .h1 { font-size: 28px !important; }
+        }
+    </style>
+</head>
+<body style="margin:0; padding:0; background-color:#f5f5f5;">
+
+    <!-- Preheader (shown in the inbox preview) -->
+    <div style="display:none; max-height:0; overflow:hidden; opacity:0; color:#f5f5f5; font-size:1px; line-height:1px;">
+        We've received your order #{{ orders.0.transaction_id }} and we're getting it ready.
+    </div>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f5f5f5;">
+        <tr>
+            <td align="center" style="padding:32px 12px;">
+
+                <table role="presentation" class="email-container" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px; max-width:600px; background-color:#ffffff; border:1px solid #e5e5e5;">
+
+                    <!-- Masthead -->
+                    <tr>
+                        <td align="center" class="px" style="padding:36px 40px 28px 40px; border-bottom:1px solid #111111;">
+                            <div style="font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif; font-size:28px; font-weight:600; letter-spacing:0.22em; color:#111111; line-height:1;">
+                                {{ store_info.store_name|default:"DIDDY"|upper }}
+                            </div>
+                            <div style="font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-size:9px; letter-spacing:0.28em; text-transform:uppercase; color:#a3a3a3; margin-top:8px;">
+                                Home &amp; Living
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- Headline -->
+                    <tr>
+                        <td class="px" style="padding:40px 40px 8px 40px;">
+                            <div style="font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-size:10px; letter-spacing:0.2em; text-transform:uppercase; color:#737373; margin-bottom:12px;">
+                                Order Summary
+                            </div>
+                            <h1 class="h1" style="margin:0; font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif; font-size:34px; line-height:1.15; font-weight:600; color:#111111;">
+                                Thank you for your order.
+                            </h1>
+                        </td>
+                    </tr>
+
+                    <!-- Intro -->
+                    <tr>
+                        <td class="px" style="padding:20px 40px 8px 40px; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:14px; line-height:1.7; color:#404040;">
+                            <p style="margin:0 0 14px 0;">
+                                Hello
+                                <strong style="color:#111111;">{% if customer %}{{ customer.user.username }}{% elif guest_customer %}{{ guest_customer.first_name|default:'Guest' }}{% endif %}</strong>,
+                            </p>
+                            <p style="margin:0;">
+                                Your request for order <strong style="color:#111111;">#{{ orders.0.transaction_id }}</strong> has been received. We're getting your items ready for you.
+                            </p>
+                        </td>
+                    </tr>
+
+                    <!-- Order summary -->
+                    <tr>
+                        <td class="px" style="padding:32px 40px 0 40px;">
+                            <div style="font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-size:10px; letter-spacing:0.2em; text-transform:uppercase; font-weight:600; color:#111111; padding-bottom:10px;">
+                                Your Items
+                            </div>
+
+                            <table role="presentation" class="items-table" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+                                <thead>
+                                    <tr>
+                                        <th align="left" style="padding:10px 8px 10px 0; border-top:1px solid #111111; border-bottom:1px solid #e5e5e5; font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-size:9px; letter-spacing:0.14em; text-transform:uppercase; font-weight:600; color:#737373;">Product</th>
+                                        <th align="right" style="padding:10px 8px; border-top:1px solid #111111; border-bottom:1px solid #e5e5e5; font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-size:9px; letter-spacing:0.14em; text-transform:uppercase; font-weight:600; color:#737373;">Unit</th>
+                                        <th align="left" style="padding:10px 8px; border-top:1px solid #111111; border-bottom:1px solid #e5e5e5; font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-size:9px; letter-spacing:0.14em; text-transform:uppercase; font-weight:600; color:#737373;">Size / Color</th>
+                                        <th align="right" style="padding:10px 8px; border-top:1px solid #111111; border-bottom:1px solid #e5e5e5; font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-size:9px; letter-spacing:0.14em; text-transform:uppercase; font-weight:600; color:#737373;">Qty</th>
+                                        <th align="right" style="padding:10px 0 10px 8px; border-top:1px solid #111111; border-bottom:1px solid #e5e5e5; font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-size:9px; letter-spacing:0.14em; text-transform:uppercase; font-weight:600; color:#737373;">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for order_item in orders %}
+                                    <tr>
+                                        <td align="left" valign="top" style="padding:14px 8px 14px 0; border-bottom:1px solid #e5e5e5; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:13px; line-height:1.5; color:#111111; font-weight:500;">{{ order_item.product.name }}</td>
+                                        <td align="right" valign="top" style="padding:14px 8px; border-bottom:1px solid #e5e5e5; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:13px; line-height:1.5; color:#404040; white-space:nowrap;">₦{{ order_item.product.price }}</td>
+                                        <td align="left" valign="top" style="padding:14px 8px; border-bottom:1px solid #e5e5e5; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:12px; line-height:1.6; color:#525252;">
+                                            {% for detail in order_item.details.all %}
+                                                {% if detail.colors.all %}
+                                                    {% for color in detail.colors.all %}
+                                                        {% if detail.size %}Size: {{ detail.size.size }}, {% endif %}Color: {{ color.color_name }}<br>
+                                                    {% endfor %}
+                                                {% else %}
+                                                    {% if detail.size %}Size: {{ detail.size.size }}<br>{% endif %}
+                                                {% endif %}
+                                            {% empty %}
+                                                N/A
+                                            {% endfor %}
+                                        </td>
+                                        <td align="right" valign="top" style="padding:14px 8px; border-bottom:1px solid #e5e5e5; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:13px; line-height:1.5; color:#404040;">{{ order_item.quantity }}</td>
+                                        <td align="right" valign="top" style="padding:14px 0 14px 8px; border-bottom:1px solid #e5e5e5; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:13px; line-height:1.5; color:#111111; font-weight:600; white-space:nowrap;">₦{{ order_item.total_price }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Totals -->
+                    <tr>
+                        <td class="px" style="padding:20px 40px 0 40px;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+                                <tr>
+                                    <td align="left" style="padding:6px 0; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:13px; color:#525252;">Total Quantity</td>
+                                    <td align="right" style="padding:6px 0; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:13px; color:#111111;">{{ total_quantity }}</td>
+                                </tr>
+                                {% if applied_coupon %}
+                                <tr>
+                                    <td align="left" style="padding:6px 0; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:13px; color:#525252;">Coupon</td>
+                                    <td align="right" style="padding:6px 0; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:13px; color:#111111; font-weight:600;">
+                                        {% if applied_coupon.is_percent %}
+                                            -{{ applied_coupon.amount }}%
+                                        {% else %}
+                                            -₦{{ applied_coupon.amount }}
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endif %}
+                                <tr>
+                                    <td align="left" style="padding:14px 0 0 0; border-top:1px solid #111111; font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-size:11px; letter-spacing:0.16em; text-transform:uppercase; font-weight:600; color:#111111;">Grand Total</td>
+                                    <td align="right" style="padding:14px 0 0 0; border-top:1px solid #111111; font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif; font-size:24px; font-weight:700; color:#111111;">₦{{ total_price }}</td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Delivery information -->
+                    <tr>
+                        <td class="px" style="padding:36px 40px 0 40px;">
+                            <div style="font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-size:10px; letter-spacing:0.2em; text-transform:uppercase; font-weight:600; color:#111111; padding-bottom:10px; border-bottom:1px solid #e5e5e5;">
+                                Delivery Information
+                            </div>
+
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+                                <tr>
+                                    <td valign="top" width="30%" style="padding:12px 12px 12px 0; border-bottom:1px solid #f0f0f0; font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-size:9px; letter-spacing:0.16em; text-transform:uppercase; color:#737373;">Customer</td>
+                                    <td valign="top" style="padding:12px 0; border-bottom:1px solid #f0f0f0; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:13px; line-height:1.6; color:#111111;">
+                                        {% if customer %}
+                                            {{ customer.first_name|capfirst }} {{ customer.last_name|capfirst }}
+                                        {% elif guest_customer %}
+                                            {{ guest_customer.first_name|default:'Guest'|capfirst }} {{ guest_customer.last_name|default:''|capfirst }}
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td valign="top" width="30%" style="padding:12px 12px 12px 0; border-bottom:1px solid #f0f0f0; font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-size:9px; letter-spacing:0.16em; text-transform:uppercase; color:#737373;">Address</td>
+                                    <td valign="top" style="padding:12px 0; border-bottom:1px solid #f0f0f0; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:13px; line-height:1.6; color:#111111;">
+                                        {% if shipping.mode == "Pickup" %}
+                                            <span style="font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-size:9px; letter-spacing:0.16em; text-transform:uppercase; color:#737373;">Pickup</span><br>
+                                            {% if store_info.address %}{{ store_info.address }}{% else %}Collect from our store{% endif %}
+                                        {% else %}
+                                            <span style="font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-size:9px; letter-spacing:0.16em; text-transform:uppercase; color:#737373;">Delivery</span><br>
+                                            {{ shipping.address }}<br>
+                                            {{ shipping.town|capfirst }}{% if shipping.local_government %} - {{ shipping.local_government|capfirst }}{% endif %}, {{ shipping.state|capfirst }}, {{ shipping.country|capfirst }}
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td valign="top" width="30%" style="padding:12px 12px 12px 0; border-bottom:1px solid #f0f0f0; font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-size:9px; letter-spacing:0.16em; text-transform:uppercase; color:#737373;">Delivery Date</td>
+                                    <td valign="top" style="padding:12px 0; border-bottom:1px solid #f0f0f0; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:13px; line-height:1.6; color:#111111;">{{ shipping.deliverydate|format_date_range }}</td>
+                                </tr>
+                                <tr>
+                                    <td valign="top" width="30%" style="padding:12px 12px 12px 0; border-bottom:1px solid #f0f0f0; font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-size:9px; letter-spacing:0.16em; text-transform:uppercase; color:#737373;">Email</td>
+                                    <td valign="top" style="padding:12px 0; border-bottom:1px solid #f0f0f0; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:13px; line-height:1.6; color:#111111; word-break:break-all;">{{ shipping.email }}</td>
+                                </tr>
+                                <tr>
+                                    <td valign="top" width="30%" style="padding:12px 12px 12px 0; font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-size:9px; letter-spacing:0.16em; text-transform:uppercase; color:#737373;">Phone</td>
+                                    <td valign="top" style="padding:12px 0; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:13px; line-height:1.6; color:#111111;">{{ shipping.whatsapp_number }}</td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                <!-- Contact block (from StoreInformation) -->
+{% if store_info.number or store_info.gmail %}
+<tr>
+    <td class="px" style="padding:28px 40px 0 40px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%; background-color:#fafafa; border:1px solid #e5e5e5;">
+            <tr>
+                <td style="padding:18px 20px; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:13px; line-height:1.9; color:#404040;">
+                    <span style="font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-size:9px; letter-spacing:0.2em; text-transform:uppercase; color:#737373;">Questions about your order?</span><br>
+                    {% if store_info.number %}<a href="tel:{{ store_info.number }}" style="color:#111111; text-decoration:underline;">{{ store_info.number }}</a><br>{% endif %}
+                    {% if store_info.gmail %}<a href="mailto:{{ store_info.gmail }}" style="color:#111111; text-decoration:underline;">{{ store_info.gmail }}</a>{% endif %}
+                </td>
+            </tr>
+        </table>
+    </td>
+</tr>
+{% endif %}
+
+                    <!-- Sign-off -->
+                    <tr>
+                        <td class="px" style="padding:28px 40px 40px 40px; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:14px; line-height:1.7; color:#404040;">
+                            <p style="margin:0;">Kind regards,<br>
+                            <span style="color:#111111; font-weight:500;">The {{ store_info.store_name|default:"DIDDY" }} Team</span></p>
+                        </td>
+                    </tr>
+
+                    <!-- Footer -->
+                    <tr>
+                        <td align="center" class="px" style="padding:26px 40px; background-color:#111111;">
+                            <div style="font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif; font-size:16px; font-weight:600; letter-spacing:0.22em; color:#ffffff;">{{ store_info.store_name|default:"DIDDY"|upper }}</div>
+                            <div style="font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-size:10px; letter-spacing:0.12em; text-transform:uppercase; color:#a3a3a3; margin-top:10px;">
+                                &copy; {{ now.year }} {{ store_info.store_name|default:"DIDDY" }}. All rights reserved.
+                            </div>
+                        </td>
+                    </tr>
+
+                </table>
+
+            </td>
+        </tr>
+    </table>
+
+</body>
+</html>

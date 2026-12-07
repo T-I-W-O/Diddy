@@ -1,0 +1,220 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OTP Verification — DIDDY</title>
+    <link rel="icon" href="{% static 'images/logo.jpg' %}" type="image/gif/jpg">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+            background-color: #FFFFFF;
+            color: #111111;
+            -webkit-font-smoothing: antialiased;
+        }
+        .editorial-serif {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+        }
+        .wide-track {
+            font-family: 'Archivo', 'Inter', sans-serif;
+            letter-spacing: 0.14em;
+        }
+        .micro-track {
+            font-family: 'Archivo', 'Inter', sans-serif;
+            letter-spacing: 0.11em;
+        }
+        .otp-digit {
+            width: 48px;
+            height: 58px;
+            font-size: 22px;
+            font-weight: 500;
+            text-align: center;
+            border: 1px solid #d4d4d4;
+            border-radius: 2px;
+            background-color: #ffffff;
+            color: #111111;
+            outline: none;
+            transition: border-color 0.2s ease, background-color 0.2s ease;
+        }
+        @media (min-width: 640px) {
+            .otp-digit {
+                width: 54px;
+                height: 64px;
+                font-size: 24px;
+            }
+        }
+        .otp-digit:focus {
+            border-color: #111111;
+            background-color: #fafafa;
+        }
+        .otp-inputs.wrong .otp-digit {
+            border-color: #111111;
+            background-color: #f5f5f5;
+            animation: otpShake 0.4s ease;
+        }
+        .otp-inputs.correct .otp-digit {
+            border-color: #111111;
+            background-color: #111111;
+            color: #ffffff;
+        }
+        @keyframes otpShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-white text-[#111111] flex flex-col justify-between px-5 sm:px-8 py-8 selection:bg-[#111111] selection:text-white">
+
+    <!-- Top Brand Header -->
+    <header class="max-w-md w-full mx-auto flex items-center justify-between pb-5 border-b border-neutral-100">
+        <a href="{% url 'home' %}" class="flex flex-col items-start group focus:outline-none">
+            <span class="editorial-serif text-2xl font-semibold tracking-[0.22em] text-[#111111] leading-none">
+                DIDDY
+            </span>
+            <span class="micro-track text-[7.5px] uppercase text-neutral-400 mt-1 tracking-[0.28em]">
+                HOME &amp; LIVING
+            </span>
+        </a>
+        <a href="{% url 'home' %}" class="micro-track text-[10px] uppercase text-neutral-500 hover:text-black underline underline-offset-4">
+            &larr; STORE
+        </a>
+    </header>
+
+    <!-- OTP Card -->
+    <main class="max-w-md w-full mx-auto my-auto py-8">
+        <form method="POST" id="otpForm" class="border border-neutral-200 bg-white rounded-sm p-6 sm:p-9 space-y-7">
+            {% csrf_token %}
+
+            <div class="space-y-1.5 border-b border-neutral-100 pb-5 text-center">
+                <p class="micro-track text-[10px] uppercase text-neutral-400">VERIFICATION</p>
+                <h1 class="editorial-serif text-3xl sm:text-4xl font-semibold tracking-[0.05em] text-[#111111]">
+                    Enter OTP
+                </h1>
+                <p class="text-xs text-neutral-500 leading-relaxed pt-1">
+                    Enter your 5-digit code. It remains valid for 10 minutes.
+                </p>
+            </div>
+
+            <div class="otp-inputs flex items-center justify-center gap-2.5 sm:gap-3" id="otp-container">
+                {% for _ in "12345" %}
+                <input
+                    type="text"
+                    maxlength="1"
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                    name="otp"
+                    class="otp-digit"
+                >
+                {% endfor %}
+            </div>
+
+            <input type="hidden" name="code" id="finalOtpInput">
+
+            {% if error %}
+            <div class="border border-[#111111] bg-neutral-900 text-white px-4 py-3 rounded-sm text-xs text-center" id="serverError">
+                <p>{{ error }}</p>
+            </div>
+            {% endif %}
+
+            <div class="text-center space-y-2 pt-1">
+                <p class="text-xs text-neutral-600">
+                    Didn&rsquo;t receive a code?
+                    <a href="#" id="resend-otp-link" class="font-semibold text-[#111111] hover:opacity-70 underline underline-offset-4 ml-1">
+                        Resend email
+                    </a>
+                </p>
+                <p id="resend-status" class="micro-track text-[10px] uppercase text-[#111111] min-h-[1rem]"></p>
+            </div>
+
+            <div class="pt-5 border-t border-neutral-100 flex items-center justify-between micro-track text-[10px] uppercase text-neutral-600">
+                <a href="{% url 'register' %}" class="hover:text-black underline underline-offset-4">Register</a>
+                <a href="{% url 'login' %}" class="hover:text-black underline underline-offset-4">Login</a>
+            </div>
+        </form>
+    </main>
+
+    <!-- Minimal Footer Note -->
+    <footer class="max-w-md w-full mx-auto pt-4 border-t border-neutral-100 text-center">
+        <span class="micro-track text-[9.5px] uppercase text-neutral-400">DIDDY &bull; DIRECT SOURCING &amp; RETAIL</span>
+    </footer>
+
+    <script>
+        document.getElementById('resend-otp-link').addEventListener('click', function (e) {
+            e.preventDefault();
+
+            const statusEl = document.getElementById('resend-status');
+            this.innerText = "Resending...";
+            this.style.pointerEvents = "none";
+
+            fetch("{% url 'resend_otp' pk=user.id %}", {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                statusEl.innerText = data.message || "";
+                this.innerText = "Resend email";
+                this.style.pointerEvents = "auto";
+            })
+            .catch(() => {
+                statusEl.innerText = "An error occurred.";
+                this.innerText = "Resend email";
+                this.style.pointerEvents = "auto";
+            });
+        });
+
+        const inputs = document.querySelectorAll('#otp-container input');
+        const container = document.getElementById('otp-container');
+        const form = document.getElementById('otpForm');
+        const hiddenInput = document.getElementById('finalOtpInput');
+
+        inputs.forEach((input, index) => {
+            input.addEventListener('input', () => {
+                input.value = input.value.replace(/[^0-9]/g, '');
+
+                if (input.value.length === 1 && index < inputs.length - 1) {
+                    inputs[index + 1].focus();
+                }
+
+                if (index === inputs.length - 1 && input.value.length === 1) {
+                    let code = '';
+                    inputs.forEach(i => { code += i.value; });
+                    hiddenInput.value = code;
+                    form.submit();
+                }
+            });
+
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Backspace' && !input.value && index > 0) {
+                    inputs[index - 1].focus();
+                }
+            });
+        });
+
+        {% if error %}
+        container.classList.remove('correct');
+        container.classList.add('wrong');
+
+        setTimeout(() => {
+            container.classList.remove('wrong');
+            inputs.forEach(input => { input.value = ''; });
+            if (inputs[0]) inputs[0].focus();
+        }, 700);
+        {% elif not error and request.method == 'POST' %}
+        container.classList.remove('wrong');
+        container.classList.add('correct');
+        {% endif %}
+    </script>
+</body>
+</html>

@@ -1,0 +1,210 @@
+{% extends 'navbar.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}Notifications — DIDDY{% endblock %}
+
+{% block extra_head %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+    .editorial-serif {
+        font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+    .wide-track {
+        font-family: 'Archivo', 'Inter', sans-serif;
+        letter-spacing: 0.14em;
+    }
+    .micro-track {
+        font-family: 'Archivo', 'Inter', sans-serif;
+        letter-spacing: 0.11em;
+    }
+
+    /* Notice read / unread states */
+    .notice-item[data-read="false"] { background-color: #f5f5f5; box-shadow: inset 3px 0 0 #111111; }
+    .notice-item[data-read="true"]  { background-color: #ffffff; }
+    .notice-item:hover { background-color: #efefef; }
+
+    .notice-item[data-read="false"] .notice-dot  { background-color: #111111; border: 1px solid #111111; }
+    .notice-item[data-read="true"]  .notice-dot  { background-color: transparent; border: 1px solid #d4d4d4; }
+
+    .notice-item[data-read="false"] .notice-text { color: #111111; font-weight: 600; }
+    .notice-item[data-read="true"]  .notice-text { color: #737373; font-weight: 400; }
+
+    .notice-item[data-read="true"]  .notice-badge { display: none; }
+
+    /* Broadcast announcements (not tracked as read / unread) */
+    .notice-item[data-broadcast="true"] { background-color: #f5f5f5; box-shadow: inset 2px 0 0 #111111; }
+    .notice-item[data-broadcast="true"]:hover { background-color: #efefef; }
+</style>
+{% endblock %}
+
+{% block content %}
+<meta name="csrf-token" content="{{ csrf_token }}">
+
+<section id="notifications" class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-8">
+
+    <!-- Page Header -->
+    <div class="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-neutral-100">
+        <div>
+            <p class="micro-track text-[10px] uppercase text-neutral-400 mb-1">ACCOUNT &bull; UPDATES</p>
+            <h1 class="editorial-serif text-3xl sm:text-4xl font-semibold tracking-[0.06em] text-[#111111]">
+                Notifications
+            </h1>
+        </div>
+
+        {% if unread_count > 0 %}
+        <form id="mark-all-form" method="post" action="{% url 'mark_all_notices_read' %}">
+            {% csrf_token %}
+            <input type="hidden" name="filter" value="{{ active_filter }}">
+            <button
+                type="submit"
+                class="bg-[#111111] text-white micro-track text-[10px] uppercase font-medium px-5 py-2.5 rounded-sm hover:bg-neutral-800 transition-colors cursor-pointer"
+            >
+                MARK ALL AS READ
+            </button>
+        </form>
+        {% endif %}
+    </div>
+
+    <!-- Filters -->
+    <nav class="flex flex-wrap items-center gap-2" aria-label="Notification filters">
+        <a href="{% url 'notification' %}?filter=all"
+           class="micro-track text-[10px] uppercase px-4 py-2 rounded-sm border transition-colors {% if active_filter == 'all' %}bg-[#111111] text-white border-[#111111]{% else %}bg-white text-neutral-700 border-neutral-200 hover:border-black hover:text-black{% endif %}">
+            All <span id="count-all">({{ all_count }})</span>
+        </a>
+        <a href="{% url 'notification' %}?filter=unread"
+           class="micro-track text-[10px] uppercase px-4 py-2 rounded-sm border transition-colors {% if active_filter == 'unread' %}bg-[#111111] text-white border-[#111111]{% else %}bg-white text-neutral-700 border-neutral-200 hover:border-black hover:text-black{% endif %}">
+            Unread <span id="count-unread">({{ unread_count }})</span>
+        </a>
+        <a href="{% url 'notification' %}?filter=read"
+           class="micro-track text-[10px] uppercase px-4 py-2 rounded-sm border transition-colors {% if active_filter == 'read' %}bg-[#111111] text-white border-[#111111]{% else %}bg-white text-neutral-700 border-neutral-200 hover:border-black hover:text-black{% endif %}">
+            Read <span id="count-read">({{ read_count }})</span>
+        </a>
+    </nav>
+
+    <!-- Notification List -->
+    <div class="border border-neutral-200 bg-white rounded-sm divide-y divide-neutral-100">
+        {% for notice in notices %}
+        <a href="{% if notice.url %}{{ notice.url }}{% else %}#{% endif %}"
+           class="notice-item flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-6 px-5 sm:px-7 py-4 sm:py-5 transition-colors"
+           {% if notice.broadcast %}
+           data-broadcast="true"
+           {% else %}
+           data-read="{{ notice.read|yesno:'true,false' }}"
+           data-mark-url="{% url 'mark_notice_read' notice.id %}"
+           {% endif %}>
+
+            <div class="min-w-0 flex items-start sm:items-center gap-3">
+                {% if notice.broadcast %}
+                <span class="shrink-0 inline-block border border-[#111111] bg-[#111111] text-white micro-track text-[8.5px] uppercase font-semibold px-2 py-0.5 rounded-sm">
+                    Announcement
+                </span>
+                <p class="text-xs sm:text-[13px] text-[#111111] font-medium leading-relaxed break-words">
+                    {{ notice.notice }}
+                </p>
+                {% else %}
+                <span class="notice-dot shrink-0 w-2 h-2 rounded-full mt-1.5 sm:mt-0"></span>
+                <p class="notice-text text-xs sm:text-[13px] leading-relaxed break-words">
+                    {{ notice.notice }}
+                </p>
+                {% endif %}
+            </div>
+
+            <div class="flex items-center gap-3 shrink-0 pl-5 sm:pl-0">
+                {% if not notice.broadcast %}
+                <span class="notice-badge micro-track text-[9px] uppercase font-semibold bg-[#111111] text-white px-2 py-0.5">
+                    NEW
+                </span>
+                {% endif %}
+                <span class="micro-track text-[9.5px] uppercase text-neutral-400 whitespace-nowrap">
+                    {{ notice.created_at|timesince }} ago
+                </span>
+            </div>
+        </a>
+        {% empty %}
+        <div class="px-6 py-12 text-center">
+            <p class="micro-track text-[10px] uppercase text-neutral-400">
+                {% if active_filter == 'unread' %}
+                    You're all caught up.
+                {% elif active_filter == 'read' %}
+                    No read notifications yet.
+                {% else %}
+                    No notifications.
+                {% endif %}
+            </p>
+        </div>
+        {% endfor %}
+    </div>
+
+</section>
+
+<script>
+    const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+
+    // Adjust a "(n)" counter after a notice is marked as read
+    function shiftCounter(el, delta) {
+        if (!el) return;
+        const n = parseInt(el.textContent.replace(/[^\d]/g, ''), 10);
+        if (!isNaN(n)) el.textContent = `(${Math.max(0, n + delta)})`;
+    }
+
+    // Keep the navbar badge in sync
+    function decrementNavBadge() {
+        const badge = document.getElementById('nav-notice-badge');
+        if (!badge) return;
+        const text = badge.textContent.trim();
+        if (!/^\d+$/.test(text)) return; // leave "99+" alone
+        const n = parseInt(text, 10) - 1;
+        if (n <= 0) badge.remove();
+        else badge.textContent = n;
+    }
+
+    function markRead(item) {
+        return fetch(item.dataset.markUrl, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': csrfToken },
+            keepalive: true
+        }).then(res => {
+            if (res.ok) {
+                item.dataset.read = 'true';
+                shiftCounter(document.getElementById('count-unread'), -1);
+                shiftCounter(document.getElementById('count-read'), +1);
+                decrementNavBadge();
+                const form = document.getElementById('mark-all-form');
+                const unread = document.getElementById('count-unread');
+                if (form && unread && unread.textContent.replace(/[^\d]/g, '') === '0') {
+                    form.remove();
+                }
+            }
+        }).catch(err => console.error('Mark read failed', err));
+    }
+
+    document.querySelectorAll('.notice-item').forEach(item => {
+        item.addEventListener('click', function (e) {
+            const needsMark = item.dataset.read === 'false' && item.dataset.markUrl;
+
+            // ctrl/cmd/shift/middle-click: let the browser open a new tab, still mark as read
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) {
+                if (needsMark) markRead(item);
+                return;
+            }
+
+            e.preventDefault();
+
+            const href = item.getAttribute('href');
+            const hasUrl = href && href !== '#';
+            const go = () => { if (hasUrl) window.location.href = href; };
+
+            if (!needsMark) {
+                go();
+                return;
+            }
+
+            // mark as read first, then follow the notice's URL (navigates even if the request fails)
+            markRead(item).finally(go);
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="x-apple-disable-message-reformatting">
+    <meta name="color-scheme" content="light only">
+    <title>Your Exclusive Shopping Token — {{ store_info.store_name|default:"DIDDY" }}</title>
+    <!-- Web fonts (clients that block these fall back to Georgia / Arial) -->
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body { margin: 0; padding: 0; width: 100% !important; -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+        table { border-collapse: collapse; mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+        a { color: #111111; }
+
+        @media screen and (max-width: 620px) {
+            .email-container { width: 100% !important; }
+            .px { padding-left: 22px !important; padding-right: 22px !important; }
+            .h1 { font-size: 28px !important; }
+            .code { font-size: 22px !important; letter-spacing: 0.14em !important; }
+        }
+    </style>
+</head>
+<body style="margin:0; padding:0; background-color:#f5f5f5;">
+
+    <!-- Preheader (shown in the inbox preview) -->
+    <div style="display:none; max-height:0; overflow:hidden; opacity:0; color:#f5f5f5; font-size:1px; line-height:1px;">
+        Use code {{ code }} to save {% if is_percent %}{{ amount }}%{% else %}₦{{ amount }}{% endif %} on your next order.
+    </div>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f5f5f5;">
+        <tr>
+            <td align="center" style="padding:32px 12px;">
+
+                <table role="presentation" class="email-container" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px; max-width:600px; background-color:#ffffff; border:1px solid #e5e5e5;">
+
+                    <!-- Masthead -->
+                    <tr>
+                        <td align="center" class="px" style="padding:36px 40px 28px 40px; border-bottom:1px solid #111111;">
+                            <div style="font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif; font-size:28px; font-weight:600; letter-spacing:0.22em; color:#111111; line-height:1;">
+                                {{ store_info.store_name|default:"DIDDY"|upper }}
+                            </div>
+                            <div style="font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-size:9px; letter-spacing:0.28em; text-transform:uppercase; color:#a3a3a3; margin-top:8px;">
+                                Home &amp; Living
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- Headline -->
+                    <tr>
+                        <td class="px" style="padding:40px 40px 8px 40px;">
+                            <div style="font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-size:10px; letter-spacing:0.2em; text-transform:uppercase; color:#737373; margin-bottom:12px;">
+                                Exclusive Token
+                            </div>
+                            <h1 class="h1" style="margin:0; font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif; font-size:34px; line-height:1.15; font-weight:600; color:#111111;">
+                                Congratulations.
+                            </h1>
+                        </td>
+                    </tr>
+
+                    <!-- Intro -->
+                    <tr>
+                        <td class="px" style="padding:20px 40px 0 40px; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:14px; line-height:1.7; color:#404040;">
+                            <p style="margin:0 0 14px 0;">An exclusive shopping token has been reserved for your next order at {{ store_info.store_name|default:"DIDDY" }}.</p>
+                            <p style="margin:0;">Thank you for shopping with us. Apply the coupon code below at checkout to claim your token discount.</p>
+                        </td>
+                    </tr>
+
+                    <!-- Coupon box -->
+                    <tr>
+                        <td align="center" class="px" style="padding:28px 40px 0 40px;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%; max-width:380px; background-color:#fafafa; border:1px dashed #111111;">
+                                <tr>
+                                    <td align="center" style="padding:24px 20px;">
+                                        <div style="font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-size:10px; letter-spacing:0.2em; text-transform:uppercase; color:#737373; margin-bottom:14px;">
+                                            Your Coupon Code
+                                        </div>
+                                        <div class="code" style="display:inline-block; background-color:#111111; color:#ffffff; font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif; font-size:26px; font-weight:700; letter-spacing:0.18em; padding:14px 24px;">
+                                            {{ code }}
+                                        </div>
+                                        <div style="font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif; font-size:20px; font-weight:600; color:#111111; margin-top:18px;">
+                                            Save {% if is_percent %}{{ amount }}%{% else %}₦{{ amount }}{% endif %} on your next purchase
+                                        </div>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    {% if expires_at %}
+                    <!-- Expiry note -->
+                    <tr>
+                        <td class="px" style="padding:24px 40px 0 40px;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%; background-color:#fafafa; border:1px solid #e5e5e5; border-left:3px solid #111111;">
+                                <tr>
+                                    <td style="padding:14px 18px; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:12px; line-height:1.7; color:#404040;">
+                                        <strong style="color:#111111;">Please note:</strong> use this code before it expires (<strong style="color:#111111;">{{ expires_at }}</strong>) or before it becomes invalid.
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                    {% endif %}
+
+                    <!-- How to use -->
+                    <tr>
+                        <td class="px" style="padding:24px 40px 40px 40px; font-family:'Inter','Helvetica Neue',Arial,sans-serif; font-size:13px; line-height:1.7; color:#525252;">
+                            <p style="margin:0;">Enter the code during checkout to apply your discount automatically.</p>
+                        </td>
+                    </tr>
+
+                    <!-- Footer -->
+                    <tr>
+                        <td align="center" class="px" style="padding:26px 40px; background-color:#111111;">
+                            <div style="font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif; font-size:16px; font-weight:600; letter-spacing:0.22em; color:#ffffff;">{{ store_info.store_name|default:"DIDDY"|upper }}</div>
+                            <div style="font-family:'Archivo','Helvetica Neue',Arial,sans-serif; font-size:10px; letter-spacing:0.12em; text-transform:uppercase; color:#a3a3a3; margin-top:10px;">
+                                &copy; {{ now.year }} {{ store_info.store_name|default:"DIDDY" }}. All rights reserved.
+                            </div>
+                        </td>
+                    </tr>
+
+                </table>
+
+            </td>
+        </tr>
+    </table>
+
+</body>
+</html>
