@@ -1,5 +1,5 @@
 """
-WSGI config for dny project.
+WSGI config for diddy project.
 
 It exposes the WSGI callable as a module-level variable named ``application``.
 
@@ -11,6 +11,6 @@ import os
 
 from django.core.wsgi import get_wsgi_application
 
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'dny.settings')
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'diddy.settings')
 
 application = get_wsgi_application()

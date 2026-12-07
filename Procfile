@@ -1,1 +1,1 @@
-web: gunicorn dny.wsgi
+web: gunicorn diddy.wsgi

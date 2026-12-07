@@ -1,180 +1,264 @@
-# DNY SmartRetail Platform 🛒
+# Diddy 🛒
+### A Smart E-commerce Platform
 
-DNY is a full-featured e-commerce platform built with **Django**, designed for both customer shopping experiences and powerful administrative control. It combines an interactive storefront with real-time business insights for managing products, customers, and sales.
+Diddy is a full-featured e-commerce platform built with **Django**, designed to deliver a seamless shopping experience for customers while providing powerful administrative tools for managing products, customers, orders, and sales.
 
-## 🚀 Live Demo
-[Click here to view](https://dny-dqye.onrender.com/)
+It combines a responsive storefront with an administrative dashboard, payment integration, inventory management, automated user management, and business insights.
+
 ---
 
-## 🌟 Advanced Features
+## 🚀 Live Demo
+
+Coming soon.
+
+---
+
+## 🌟 Features
 
 ### 🛍️ Customer Experience
-* **Interactive UI:** Responsive and dynamic landing page for product discovery.
-* **Authentication System:** User registration, login, and profile management.
-* **Smart Cart & Checkout:** Add to cart, manage items, and complete orders.
-* **Order Tracking:** Automatic Transaction ID generation for tracking and pickup.
+
+- **Interactive Storefront:** Responsive and dynamic interface for product discovery.
+- **Authentication System:** User registration, login, and profile management.
+- **Smart Cart & Checkout:** Add products to cart, manage items, and complete orders.
+- **Order Tracking:** Automatic transaction ID generation for order identification and pickup.
+- **User Profiles:** Manage customer information and purchase activity.
 
 ### 🧠 Administrative Dashboard
-* **Sales Intelligence:** Track most sold products and top customers.
-* **Inventory Control:** Full product management (Add, Edit, Delete).
-* **Customer Supervision:** View users and their purchase activity.
-* **Admin Notices:** Push announcements or updates to users.
+
+- **Sales Intelligence:** Track best-selling products and top customers.
+- **Inventory Control:** Full product management (Add, Edit, Delete).
+- **Customer Management:** View registered users and their purchase activity.
+- **Admin Notices:** Publish announcements and updates to customers.
+- **Order Management:** Monitor and manage customer orders.
+
+### ⚙️ Automated User & Permission Management
+
+Diddy includes an automated Django user and permission management system.
+
+- **Automatic Superuser Creation:** A Django signal automatically creates the initial superuser using credentials supplied through environment variables.
+- **Automatic Group Creation:** The system creates two Django groups: `Admin` and `Customer`.
+- **Admin Group Assignment:** The automatically created superuser is automatically assigned to the `Admin` group.
+- **Role Management:** The groups provide a foundation for managing administrative and customer permissions.
+
+This reduces the need for manual administrator account creation during initial setup.
 
 ---
 
 ## 📸 Visual Overview
 
 ### 🎥 Full System Demo
-*(Complete walkthrough of the platform)*
 
-### Customer view
+A complete walkthrough of Diddy is available in `Demo.mp4`.
 
-![LandingPage](images/landingpage.png)
-![Home](images/homepage.png)
-![Product](images/product_description.png)
-![Cart](images/cart.png)
+### Customer Storefront
 
+![Homepage](images/homepage.png)
 
-### 🔐 Authentication & User
+![Product Description](images/product_description.png)
+
+![Shopping Cart](images/cart.png)
+
+### 🔐 Authentication & User Management
+
 ![Login](images/login.png)
+
 ![Register](images/register.png)
+
 ![Profile](images/profile.png)
 
 ### 🧠 Admin Dashboard
-![Dashboard](images/dashboard.png)
 
-* watch **Demo.mp4** and other admin functionality in the images files.
+![Admin Dashboard](images/dashboard.png)
+
+Additional administrative functionality is demonstrated in the project screenshots and demo video.
 
 ---
 
 ## 🛠️ Tech Stack
 
-* **Backend:** Django (Python)
-* **Frontend:** HTML5, CSS3, JavaScript
-* **Database:** SQLite (development) /Supabase PostgreSQL (production)
-* **Media Storage:** Cloudinary
-* **Payments:** Paystack (Test Mode)
+| Technology | Purpose |
+|---|---|
+| Python | Core programming language |
+| Django | Backend framework |
+| HTML5, CSS3, JavaScript | Frontend development |
+| SQLite | Local development database |
+| Supabase PostgreSQL | Production database |
+| Cloudinary | Image and media storage |
+| Paystack | Payment processing |
+| Resend | Email delivery |
 
 ---
 
 ## ⚙️ Setup & Installation
 
-1. **Clone the repository:**
+Follow these steps to run Diddy locally.
+
+### 1. Clone the repository
+
 ```bash
-git clone https://github.com/T-I-W-O/dny-online-store.git
-cd dny-online-store
+git clone https://github.com/T-I-W-O/Diddy.git
+cd Diddy
 ```
 
-2. **Install dependencies:**
+### 2. Install dependencies
+
+Make sure Python is installed on your system.
+
+Install the project's dependencies using:
+
 ```bash
 pip install -r requirements.txt
 ```
 
-3. **Create a `.env` file and add the following:**
+### 3. Configure environment variables
+
+Create a `.env` file in the project's root directory.
+
+Add the following variables:
+
 ```env
 # =========================
 # DJANGO CORE SETTINGS
 # =========================
 
-# Secret key for Django (keep this private, never commit real value)
-SECRET_KEY=
-
-# Debug mode (True for development, False for production)
-DEBUG=
-
-# Allowed hosts (comma-separated domains, e.g. yoursite.com, .onrender.com)
-ALLOWED_HOSTS=
+SECRET_KEY=your-django-secret-key
+DEBUG=True
+ALLOWED_HOSTS=127.0.0.1,localhost
 
 
 # =========================
 # DATABASE (SUPABASE)
 # =========================
 
-# Full database URL (optional if using individual fields below)
-DATABASE_URL=
-
-# Supabase PostgreSQL database credentials
-DB_NAME=        # Default is usually 'postgres'
-DB_USER=        # Format: postgres.<project_ref>
-DB_PASSWORD=    # Your Supabase database password
-DB_HOST=        # e.g. aws-1-eu-west-1.pooler.supabase.com
-DB_PORT=        # Usually 6543 for pooler
+DB_NAME=postgres
+DB_USER=your-database-user
+DB_PASSWORD=your-database-password
+DB_HOST=your-supabase-host
+DB_PORT=6543
 
 
 # =========================
-# DJANGO SUPERUSER (AUTO CREATE)
+# DJANGO SUPERUSER
 # =========================
 
-# These are used to automatically create a superuser on deploy if none exists
-DJANGO_SU_USERNAME=
-DJANGO_SU_EMAIL=
-DJANGO_SU_PASSWORD=
+DJANGO_SU_USERNAME=your-admin-username
+DJANGO_SU_EMAIL=your-admin-email
+DJANGO_SU_PASSWORD=your-admin-password
 
 
 # =========================
 # PAYSTACK (PAYMENTS)
 # =========================
 
-# Paystack API keys for handling payments
-PAYSTACK_PUBLIC_KEY=
-PAYSTACK_SECRET_KEY=
+PAYSTACK_PUBLIC_KEY=your-paystack-public-key
+PAYSTACK_SECRET_KEY=your-paystack-secret-key
 
 
 # =========================
-# EMAIL CONFIGURATION
+# RESEND (EMAIL SERVICE)
 # =========================
 
-# Email address used to send emails (e.g. Gmail or SMTP provider)
-EMAIL_HOST_USER=
-
-# Email password or app password (never use your real password directly)
-EMAIL_HOST_PASSWORD=
+RESEND_API_KEY=your-resend-api-key
 
 
 # =========================
 # CLOUDINARY (MEDIA STORAGE)
 # =========================
 
-# Cloudinary credentials for image/media uploads
-CLOUD_NAME=
-API_KEY=
-API_SECRET=
+CLOUD_NAME=your-cloudinary-cloud-name
+API_KEY=your-cloudinary-api-key
+API_SECRET=your-cloudinary-api-secret
 ```
 
-4. **Run migrations:**
+**Important:**
+
+- Never commit your actual `.env` file.
+- Keep API keys, passwords, and secret credentials private.
+- Set `DEBUG=False` in production.
+- Configure `ALLOWED_HOSTS` with your actual deployment domains.
+- Use valid credentials for Supabase, Paystack, Resend, and Cloudinary.
+
+### 4. Run database migrations
+
 ```bash
 python manage.py migrate
 ```
 
-5. **Run the server:**
+### 5. Automatic Superuser & Group Setup
+
+Diddy includes an automated setup system implemented through Django signals.
+
+Once the required environment variables are configured, the system automatically:
+
+1. Creates the `Admin` and `Customer` Django groups if they don't already exist.
+2. Creates the initial superuser using the credentials supplied in `.env`, if one does not already exist.
+3. Assigns the automatically created superuser to the `Admin` group.
+
+**No manual `createsuperuser` command is required for the initial administrator account.**
+
+### 6. Collect static files
+
+```bash
+python manage.py collectstatic
+```
+
+### 7. Start the development server
+
 ```bash
 python manage.py runserver
 ```
 
-6. Open your browser at `http://127.0.0.1:8000/`
+Open your browser and visit:
+
+```text
+http://127.0.0.1:8000/
+```
 
 ---
 
-## 🔐 Notes
+## 🔐 Important Notes
 
-* Admin route has been customized from `/admin` to `/secret` for added security.
-* Supabase (PostgreSQL) is used as the production database.
-* Cloudinary is used for media storage (already included in requirements).
-* Paystack integration is in **Test Mode** (no real transactions).
+- The default Django admin route has been customized from `/admin` to `/secret`.
+- The customized admin URL provides an additional layer of obscurity but does not replace proper authentication and access controls.
+- SQLite is used for local development.
+- Supabase PostgreSQL is used for production database management.
+- Cloudinary handles image and media storage.
+- Resend handles application email delivery.
+- Paystack integration is currently configured in **Test Mode**. No real transactions are processed.
+- Initial administrator creation and group setup are automated through Django signals.
+- Sensitive credentials are managed through environment variables.
 
 ---
 
-## 📌 Status
+## 📌 Project Status
 
-- Complete e-commerce system with admin and customer flows
-- Payment, analytics, and authentication fully implemented
+- [x] E-commerce storefront
+- [x] Customer authentication and profiles
+- [x] Shopping cart and checkout
+- [x] Order management and tracking
+- [x] Administrative dashboard
+- [x] Inventory management
+- [x] Sales analytics
+- [x] Automated superuser creation
+- [x] Automatic Admin and Customer group creation
+- [x] Automatic administrator group assignment
+- [x] Paystack payment integration (Test Mode)
+- [x] Cloudinary media storage
+- [x] Resend email integration
+- [ ] Live payment processing
 
 ---
 
 ## 🚀 Future Improvements
 
-- Real payment deployment
-- Email automation improvements
-- Advanced filtering and search
-- UI/UX enhancements
+- Live payment processing
+- Enhanced email automation
+- Advanced product filtering and search
+- Additional UI/UX enhancements
+- Further performance and security optimizations
 
+---
+
+## 📄 License
+
+All rights reserved.
